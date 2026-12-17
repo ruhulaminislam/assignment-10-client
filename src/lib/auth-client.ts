@@ -1,5 +1,20 @@
-import { createAuthClient } from "better-auth/react"
+import { createAuthClient } from "better-auth/react";
+import {
+  adminClient,
+  inferAdditionalFields,
+  jwtClient,
+} from "better-auth/client/plugins";
+import type { auth } from "./auth";
+import { ac, roles } from "./auth-permissions";
+
 export const authClient = createAuthClient({
-    /** The base URL of the server (optional if you're using the same domain) */
-    baseURL: process.env.NEXT_PUBLIC_AUTH_URL || ""
-})
+  baseURL: process.env.NEXT_PUBLIC_AUTH_URL || "http://localhost:3000",
+  plugins: [
+    inferAdditionalFields<typeof auth>(),
+    jwtClient(),
+    adminClient({
+      ac,
+      roles,
+    }),
+  ],
+});

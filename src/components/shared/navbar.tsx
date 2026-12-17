@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { SearchIcon, MenuIcon, ShoppingBagIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { CategoriesDropdown } from "@/components/navbar/categories-dropdown";
 import {
   Sheet,
   SheetContent,
@@ -13,6 +14,8 @@ import {
   SheetTitle,
   SheetClose,
 } from "@/components/ui/sheet";
+import { authClient } from "@/lib/auth-client";
+import { useEffect, useState } from "react";
 
 interface NavLink {
   href: string;
@@ -22,20 +25,65 @@ interface NavLink {
 const NAV_LINKS: NavLink[] = [
   { href: "/", label: "Home" },
   { href: "/listings", label: "Browse Listings" },
-  { href: "/categories", label: "Categories" },
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
 ];
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  image?: string;
+  role?: string;
+}
 
 export function Navbar(): React.JSX.Element {
   const pathname = usePathname();
   const [searchQuery, setSearchQuery] = React.useState<string>("");
   const [mobileOpen, setMobileOpen] = React.useState<boolean>(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchSession = async () => {
+      try {
+        const { data: session } = await authClient.getSession({
+          query: {},
+        });
+        if (session?.user) {
+          setUser(session.user as User);
+        }
+      } catch (error) {
+        // Session not available, user not logged in
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchSession();
+  }, []);
+
+  async function handleLogout() {
+    await authClient.signOut({
+      fetchOptions: {
+        onSuccess: () => {
+          setUser(null);
+          window.location.href = "/";
+        },
+      },
+    });
+  }
 
   function handleSearchSubmit(e: React.FormEvent<HTMLFormElement>): void {
     e.preventDefault();
     // Search is UI-only for now; wired to listings API in Phase 3.
   }
+
+  const getDashboardLink = (userRole?: string) => {
+    if (userRole === "seller") return "/dashboard/seller";
+    if (userRole === "admin") return "/dashboard/admin";
+    return "/dashboard/user";
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[var(--brand-ivory)] border-b border-[var(--brand-sage)] shadow-sm">
@@ -82,6 +130,9 @@ export function Navbar(): React.JSX.Element {
               {label}
             </Link>
           ))}
+          
+          {/* Categories Dropdown */}
+          <CategoriesDropdown />
         </nav>
 
         {/* Search bar — desktop */}
@@ -116,25 +167,64 @@ export function Navbar(): React.JSX.Element {
           </div>
         </form>
 
-        {/* Auth buttons — desktop */}
+        {/* Auth section — desktop */}
         <div className="hidden md:flex items-center gap-2 shrink-0">
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-[var(--brand-pine)] text-[var(--brand-pine)] hover:bg-[var(--brand-pine)] hover:text-[var(--brand-ivory)] transition-colors duration-150"
-            nativeButton={false}
-            render={<Link href="/login" />}
-          >
-            Login
-          </Button>
-          <Button
-            size="sm"
-            className="bg-[var(--brand-pine)] text-[var(--brand-ivory)] hover:bg-[var(--brand-pine)]/85 transition-colors duration-150"
-            nativeButton={false}
-            render={<Link href="/register" />}
-          >
-            Register
-          </Button>
+          {!isLoading && user ? (
+            <div className="flex items-center gap-3">
+              {user.image ? (
+                <img
+                  src={user.image}
+                  alt={user.name}
+                  className="h-8 w-8 rounded-full object-cover"
+                />
+              ) : (
+                <div className="h-8 w-8 rounded-full bg-[var(--brand-pine)] text-[var(--brand-ivory)] flex items-center justify-center text-sm font-medium">
+                  {user.name.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div className="hidden sm:block">
+                <p className="text-sm font-medium text-[var(--brand-charcoal)]">
+                  {user.name.split(" ")[0]}
+                </p>
+                <p className="text-xs text-[var(--brand-charcoal)]/50">
+                  {user.role === "seller" ? "Seller" : user.role === "admin" ? "Admin" : "Buyer"}
+                </p>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="ml-2 h-9 px-3 rounded-lg border border-[var(--brand-sage)] text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] transition-colors duration-150 text-sm font-medium"
+                title="Logout"
+              >
+                Logout
+              </button>
+              <Link
+                href={getDashboardLink(user.role)}
+                className="h-9 px-3 rounded-lg bg-[var(--brand-pine)] text-[var(--brand-ivory)] hover:bg-[var(--brand-pine)]/90 transition-colors duration-150 text-sm font-medium inline-flex items-center"
+              >
+                Dashboard
+              </Link>
+            </div>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-[var(--brand-pine)] text-[var(--brand-pine)] hover:bg-[var(--brand-pine)] hover:text-[var(--brand-ivory)] transition-colors duration-150"
+                nativeButton={false}
+                render={<Link href="/login" />}
+              >
+                Login
+              </Button>
+              <Button
+                size="sm"
+                className="bg-[var(--brand-pine)] text-[var(--brand-ivory)] hover:bg-[var(--brand-pine)]/85 transition-colors duration-150"
+                nativeButton={false}
+                render={<Link href="/register" />}
+              >
+                Register
+              </Button>
+            </>
+          )}
         </div>
 
         {/* Mobile: search icon + hamburger */}
@@ -171,7 +261,7 @@ export function Navbar(): React.JSX.Element {
             <SheetContent
               side="right"
               id="mobile-nav"
-              className="w-full max-w-xs bg-[var(--brand-ivory)] p-0"
+              className="w-full max-w-xs bg-[var(--brand-ivory)] p-0 flex flex-col"
               aria-label="Navigation menu"
             >
               <SheetHeader className="border-b border-[var(--brand-sage)] px-5 py-4">
@@ -191,6 +281,30 @@ export function Navbar(): React.JSX.Element {
                   </span>
                 </SheetTitle>
               </SheetHeader>
+
+              {/* Mobile User Profile (if logged in) */}
+              {!isLoading && user && (
+                <div className="border-b border-[var(--brand-sage)] px-5 py-4">
+                  <div className="flex items-center gap-3">
+                    {user.image && (
+                      <img
+                        src={user.image}
+                        alt={user.name}
+                        className="h-10 w-10 rounded-full object-cover"
+                      />
+                    )}
+                    {!user.image && (
+                      <div className="h-10 w-10 rounded-full bg-[var(--brand-pine)] text-[var(--brand-ivory)] flex items-center justify-center font-medium">
+                        {user.name.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <div>
+                      <p className="text-sm font-medium text-[var(--brand-charcoal)]">{user.name}</p>
+                      <p className="text-xs text-[var(--brand-charcoal)]/60">{user.email}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Mobile search */}
               <div className="px-5 pt-4">
@@ -223,9 +337,47 @@ export function Navbar(): React.JSX.Element {
 
               {/* Mobile nav links */}
               <nav
-                className="flex flex-col gap-1 px-3 pt-4"
+                className="flex flex-col gap-1 px-3 pt-4 flex-1"
                 aria-label="Mobile navigation"
               >
+                {user && (
+                  <>
+                    <SheetClose
+                      render={
+                        <Link
+                          href={getDashboardLink(user.role)}
+                          className="flex items-center rounded-md px-4 py-2.5 text-sm font-medium text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] hover:text-[var(--brand-pine)] transition-colors duration-150"
+                        >
+                          Dashboard
+                        </Link>
+                      }
+                    />
+                    {user.role === "seller" && (
+                      <SheetClose
+                        render={
+                          <Link
+                            href="/dashboard/seller/listings"
+                            className="flex items-center rounded-md px-4 py-2.5 text-sm font-medium text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] hover:text-[var(--brand-pine)] transition-colors duration-150"
+                          >
+                            My Listings
+                          </Link>
+                        }
+                      />
+                    )}
+                    <SheetClose
+                      render={
+                        <Link
+                          href="/dashboard/user/orders"
+                          className="flex items-center rounded-md px-4 py-2.5 text-sm font-medium text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] hover:text-[var(--brand-pine)] transition-colors duration-150"
+                        >
+                          My Orders
+                        </Link>
+                      }
+                    />
+                    <div className="py-2 my-2 border-t border-[var(--brand-sage)]" />
+                  </>
+                )}
+
                 {NAV_LINKS.map(({ href, label }) => (
                   <SheetClose
                     key={href}
@@ -246,29 +398,104 @@ export function Navbar(): React.JSX.Element {
                     }
                   />
                 ))}
+
+                {/* Mobile Categories Section */}
+                <div className="pt-2 mt-auto border-t border-[var(--brand-sage)]">
+                  <div className="px-4 py-2">
+                    <p className="text-xs font-semibold text-[var(--brand-charcoal)]/60 uppercase tracking-wide">
+                      Categories
+                    </p>
+                  </div>
+                  <SheetClose
+                    render={
+                      <Link
+                        href="/categories/electronics"
+                        className="flex items-center rounded-md px-4 py-2 text-sm text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] hover:text-[var(--brand-pine)] transition-colors duration-150"
+                      >
+                        Electronics
+                      </Link>
+                    }
+                  />
+                  <SheetClose
+                    render={
+                      <Link
+                        href="/categories/furniture"
+                        className="flex items-center rounded-md px-4 py-2 text-sm text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] hover:text-[var(--brand-pine)] transition-colors duration-150"
+                      >
+                        Furniture
+                      </Link>
+                    }
+                  />
+                  <SheetClose
+                    render={
+                      <Link
+                        href="/categories/clothing"
+                        className="flex items-center rounded-md px-4 py-2 text-sm text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] hover:text-[var(--brand-pine)] transition-colors duration-150"
+                      >
+                        Clothing
+                      </Link>
+                    }
+                  />
+                  <SheetClose
+                    render={
+                      <Link
+                        href="/categories/books"
+                        className="flex items-center rounded-md px-4 py-2 text-sm text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] hover:text-[var(--brand-pine)] transition-colors duration-150"
+                      >
+                        Books
+                      </Link>
+                    }
+                  />
+                </div>
               </nav>
 
               {/* Mobile auth buttons */}
               <div className="mt-auto flex flex-col gap-2 border-t border-[var(--brand-sage)] px-5 py-5">
-                <Button
-                  variant="outline"
-                  className="w-full border-[var(--brand-pine)] text-[var(--brand-pine)] hover:bg-[var(--brand-pine)] hover:text-[var(--brand-ivory)] transition-colors duration-150"
-                  nativeButton={false}
-                  render={
-                    <Link href="/login" onClick={() => setMobileOpen(false)} />
-                  }
-                >
-                  Login
-                </Button>
-                <Button
-                  className="w-full bg-[var(--brand-pine)] text-[var(--brand-ivory)] hover:bg-[var(--brand-pine)]/85 transition-colors duration-150"
-                  nativeButton={false}
-                  render={
-                    <Link href="/register" onClick={() => setMobileOpen(false)} />
-                  }
-                >
-                  Register
-                </Button>
+                {!isLoading && user ? (
+                  <>
+                    <SheetClose
+                      render={
+                        <Link
+                          href="/dashboard/user/profile"
+                          className="w-full h-10 rounded-lg border border-[var(--brand-pine)] text-[var(--brand-pine)] hover:bg-[var(--brand-pine)] hover:text-[var(--brand-ivory)] transition-colors duration-150 flex items-center justify-center font-medium text-sm"
+                        >
+                          Profile
+                        </Link>
+                      }
+                    />
+                    <button
+                      onClick={() => {
+                        setMobileOpen(false);
+                        handleLogout();
+                      }}
+                      className="w-full h-10 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors duration-150 font-medium text-sm"
+                    >
+                      Logout
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      variant="outline"
+                      className="w-full border-[var(--brand-pine)] text-[var(--brand-pine)] hover:bg-[var(--brand-pine)] hover:text-[var(--brand-ivory)] transition-colors duration-150"
+                      nativeButton={false}
+                      render={
+                        <Link href="/login" onClick={() => setMobileOpen(false)} />
+                      }
+                    >
+                      Login
+                    </Button>
+                    <Button
+                      className="w-full bg-[var(--brand-pine)] text-[var(--brand-ivory)] hover:bg-[var(--brand-pine)]/85 transition-colors duration-150"
+                      nativeButton={false}
+                      render={
+                        <Link href="/register" onClick={() => setMobileOpen(false)} />
+                      }
+                    >
+                      Register
+                    </Button>
+                  </>
+                )}
               </div>
             </SheetContent>
           </Sheet>

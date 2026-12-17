@@ -2,6 +2,7 @@ import { Manrope, DM_Sans } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/shared/navbar";
 import { Footer } from "@/components/shared/footer";
+import { Toaster } from "sonner";
 
 const manrope = Manrope({
   variable: "--font-heading",
@@ -35,6 +36,12 @@ export default function RootLayout({
         <Navbar />
         {children}
         <Footer />
+        <Toaster
+          position="bottom-right"
+          richColors
+          closeButton
+          theme="light"
+        />
       </body>
     </html>
   );
