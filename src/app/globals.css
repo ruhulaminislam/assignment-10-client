@@ -9,7 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-heading);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -46,9 +46,25 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Bechedaw brand palette */
+  --color-brand-pine: var(--brand-pine);
+  --color-brand-ivory: var(--brand-ivory);
+  --color-brand-sage: var(--brand-sage);
+  --color-brand-charcoal: var(--brand-charcoal);
+  --color-brand-copper: var(--brand-copper);
+  --color-brand-champagne: var(--brand-champagne);
 }
 
 :root {
+  /* Bechedaw brand palette */
+  --brand-pine: #183D33;
+  --brand-ivory: #F6F2E9;
+  --brand-sage: #DCE6DE;
+  --brand-charcoal: #252B27;
+  --brand-copper: #B77A55;
+  --brand-champagne: #E7C69A;
+
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
