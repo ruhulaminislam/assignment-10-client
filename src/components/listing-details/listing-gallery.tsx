@@ -2,119 +2,153 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ImageOffIcon,
+} from "lucide-react";
 
 interface ListingGalleryProps {
-  listingId: string;
+  images: string[];
+  title: string;
 }
 
-export function ListingGallery({ listingId }: ListingGalleryProps): React.JSX.Element {
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+export function ListingGallery({
+  images,
+  title,
+}: ListingGalleryProps): React.JSX.Element {
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
-  // Placeholder images - will be replaced with actual listing data in Phase 5
-  const images = [
-    "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&h=600&fit=crop",
-    "https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=800&h=600&fit=crop",
-    "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&h=600&fit=crop",
-  ];
+  const imageCount = images.length;
+  const currentIndex =
+    imageCount > 0 ? Math.min(selectedIndex, imageCount - 1) : 0;
+  const currentImage = images[currentIndex];
+  const currentImageFailed = currentImage
+    ? Boolean(failedImages[currentImage])
+    : true;
 
-  const handlePrevious = () => {
-    setCurrentImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+  const markImageFailed = (url: string): void => {
+    setFailedImages((previous) =>
+      previous[url] ? previous : { ...previous, [url]: true },
+    );
   };
 
-  const handleNext = () => {
-    setCurrentImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+  const showPreviousImage = (): void => {
+    if (imageCount <= 1) return;
+    setSelectedIndex((currentIndex - 1 + imageCount) % imageCount);
   };
+
+  const showNextImage = (): void => {
+    if (imageCount <= 1) return;
+    setSelectedIndex((currentIndex + 1) % imageCount);
+  };
+
+  if (imageCount === 0) {
+    return (
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-[var(--brand-sage)] bg-[var(--brand-sage)]/50 flex flex-col items-center justify-center gap-2 text-[var(--brand-charcoal)]/60">
+        <ImageOffIcon className="h-10 w-10" aria-hidden="true" />
+        <span className="text-sm font-medium">No images available</span>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
       {/* Main Image */}
-      <div className="relative w-full overflow-hidden rounded-lg bg-white border border-[var(--brand-sage)]">
-        <div className="relative aspect-square">
-          <Image
-            src={images[currentImageIndex]}
-            alt={`Listing image ${currentImageIndex + 1}`}
-            fill
-            className="object-cover"
-            priority={currentImageIndex === 0}
-          />
+      <div className="relative overflow-hidden rounded-xl border border-[var(--brand-sage)] bg-white shadow-sm">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--brand-sage)]/50">
+          {currentImage && !currentImageFailed ? (
+            <Image
+              key={`${currentImage}-${currentIndex}`}
+              src={currentImage}
+              alt={`${title} — image ${currentIndex + 1} of ${imageCount}`}
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 58vw"
+              className="object-cover"
+              onError={() => markImageFailed(currentImage)}
+            />
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--brand-sage)]/60 text-[var(--brand-charcoal)]/60">
+              <ImageOffIcon className="h-10 w-10" aria-hidden="true" />
+              <span className="text-sm font-medium">Image unavailable</span>
+            </div>
+          )}
         </div>
 
-        {/* Image Counter */}
-        <div className="absolute top-4 right-4 bg-black/60 text-white px-3 py-1 rounded-full text-sm font-medium">
-          {currentImageIndex + 1} / {images.length}
-        </div>
-
-        {/* Navigation Buttons */}
-        {images.length > 1 && (
+        {imageCount > 1 && (
           <>
-            <button
-              onClick={handlePrevious}
-              className="absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 hover:bg-white text-[var(--brand-charcoal)] flex items-center justify-center transition-all duration-150 shadow-lg hover:shadow-xl"
-              aria-label="Previous image"
+            <span
+              className="absolute right-4 top-4 rounded-full bg-[var(--brand-charcoal)]/75 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm"
+              aria-live="polite"
             >
-              <ChevronLeftIcon className="h-5 w-5" />
+              {currentIndex + 1} / {imageCount}
+            </span>
+
+            <button
+              type="button"
+              onClick={showPreviousImage}
+              aria-label="Previous image"
+              className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[var(--brand-charcoal)] shadow-md transition-all duration-150 hover:bg-white hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2"
+            >
+              <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
             </button>
 
             <button
-              onClick={handleNext}
-              className="absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 hover:bg-white text-[var(--brand-charcoal)] flex items-center justify-center transition-all duration-150 shadow-lg hover:shadow-xl"
+              type="button"
+              onClick={showNextImage}
               aria-label="Next image"
+              className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[var(--brand-charcoal)] shadow-md transition-all duration-150 hover:bg-white hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2"
             >
-              <ChevronRightIcon className="h-5 w-5" />
+              <ChevronRightIcon className="h-5 w-5" aria-hidden="true" />
             </button>
           </>
         )}
       </div>
 
       {/* Thumbnail Strip */}
-      {images.length > 1 && (
-        <div className="flex gap-3 overflow-x-auto pb-2">
-          {images.map((image, index) => (
-            <button
-              key={index}
-              onClick={() => setCurrentImageIndex(index)}
-              className={`relative h-20 w-20 flex-shrink-0 rounded-lg border-2 overflow-hidden transition-all duration-150 ${
-                index === currentImageIndex
-                  ? "border-[var(--brand-pine)] ring-2 ring-[var(--brand-pine)]/30"
-                  : "border-[var(--brand-sage)] hover:border-[var(--brand-pine)]/50"
-              }`}
-              aria-label={`View image ${index + 1}`}
-            >
-              <Image
-                src={image}
-                alt={`Thumbnail ${index + 1}`}
-                fill
-                className="object-cover"
-              />
-            </button>
-          ))}
+      {imageCount > 1 && (
+        <div
+          className="flex gap-3 overflow-x-auto pb-1"
+          aria-label="Listing image thumbnails"
+        >
+          {images.map((image, index) => {
+            const isActive = index === currentIndex;
+            const imageFailed = Boolean(failedImages[image]);
+
+            return (
+              <button
+                key={`${image}-${index}`}
+                type="button"
+                onClick={() => setSelectedIndex(index)}
+                aria-label={`View image ${index + 1} of ${imageCount}`}
+                aria-pressed={isActive}
+                className={`relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-lg border-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2 ${
+                  isActive
+                    ? "border-[var(--brand-pine)] ring-2 ring-[var(--brand-pine)]/25"
+                    : "border-[var(--brand-sage)] hover:border-[var(--brand-pine)]/50"
+                }`}
+              >
+                {imageFailed ? (
+                  <span className="absolute inset-0 flex items-center justify-center bg-[var(--brand-sage)]/70 text-[var(--brand-charcoal)]/50">
+                    <ImageOffIcon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <Image
+                    src={image}
+                    alt=""
+                    fill
+                    sizes="96px"
+                    className="object-cover"
+                    onError={() => markImageFailed(image)}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
-
-      {/* Features Badge */}
-      <div className="bg-[var(--brand-sage)] border border-[var(--brand-sage)] rounded-lg p-4">
-        <p className="text-xs font-medium text-[var(--brand-charcoal)]/70 uppercase tracking-wide mb-3">
-          Listing Information
-        </p>
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          <div className="flex items-center gap-2">
-            <div className="h-4 w-4 rounded bg-[var(--brand-pine)]/20 flex items-center justify-center">
-              <div className="h-2 w-2 rounded-full bg-[var(--brand-pine)]" />
-            </div>
-            <span className="text-[var(--brand-charcoal)]">ID: {listingId}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="h-4 w-4 rounded bg-[var(--brand-pine)]/20 flex items-center justify-center">
-              <div className="h-2 w-2 rounded-full bg-[var(--brand-pine)]" />
-            </div>
-            <span className="text-[var(--brand-charcoal)]">Phase 5 Ready</span>
-          </div>
-        </div>
-        <p className="text-xs text-[var(--brand-charcoal)]/60 mt-3">
-          Real images and listing details will load from the API during Phase 5 implementation.
-        </p>
-      </div>
     </div>
   );
 }

@@ -16,12 +16,16 @@ export type ListingSort =
 export interface PublicListingCategory {
   _id: string;
   name: string;
+  description?: string;
+  image?: string;
 }
 
 export interface PublicListingSeller {
   _id: string;
   name: string;
   profileImage: string | null;
+  businessName?: string | null;
+  businessDescription?: string | null;
 }
 
 export interface PublicListing {
@@ -63,6 +67,14 @@ interface ListingsResponse {
   success: boolean;
   message?: string;
   data?: PublicListingsResult;
+}
+
+interface ListingDetailResponse {
+  success: boolean;
+  message?: string;
+  data?: {
+    listing?: PublicListing;
+  };
 }
 
 export interface PublicCategory {
@@ -184,6 +196,41 @@ export async function getListings(
   }
 
   return body.data;
+}
+
+export async function getListingById(
+  listingId: string,
+): Promise<PublicListing | null> {
+  const response = await fetch(
+    `${getApiBaseUrl()}${LISTINGS_PATH}/${encodeURIComponent(listingId)}`,
+    {
+      cache: "no-store",
+    },
+  );
+
+  if (response.status === 404 || response.status === 400) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      `Listing details request failed with status ${response.status}`,
+    );
+  }
+
+  const body = (await response.json()) as ListingDetailResponse;
+  const listing = body.data?.listing;
+
+  if (
+    !body.success ||
+    !listing ||
+    typeof listing._id !== "string" ||
+    !Array.isArray(listing.images)
+  ) {
+    throw new Error("Listing details response was not in the expected format");
+  }
+
+  return listing;
 }
 
 // Review types for Customer Testimonials
