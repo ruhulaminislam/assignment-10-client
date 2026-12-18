@@ -73,9 +73,18 @@ export interface PublicCategory {
   isActive: boolean;
 }
 
+export interface PopularCategory extends PublicCategory {
+  listingCount: number;
+}
+
 interface CategoriesResponse {
   success: boolean;
   data?: PublicCategory[];
+}
+
+interface PopularCategoriesResponse {
+  success: boolean;
+  data?: PopularCategory[];
 }
 
 function getApiBaseUrl(): string {
@@ -99,6 +108,24 @@ export async function getCategories(): Promise<PublicCategory[]> {
 
   if (!body.success || !Array.isArray(body.data)) {
     throw new Error("Categories response was not in the expected format");
+  }
+
+  return body.data;
+}
+
+export async function getPopularCategories(): Promise<PopularCategory[]> {
+  const response = await fetch(`${getApiBaseUrl()}${CATEGORIES_PATH}/popular`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Popular categories request failed with status ${response.status}`);
+  }
+
+  const body = (await response.json()) as PopularCategoriesResponse;
+
+  if (!body.success || !Array.isArray(body.data)) {
+    throw new Error("Popular categories response was not in the expected format");
   }
 
   return body.data;
@@ -157,4 +184,30 @@ export async function getListings(
   }
 
   return body.data;
+}
+
+// Review types for Customer Testimonials
+// These match the reviews collection schema defined in the database design
+
+export interface PublicReviewListing {
+  _id: string;
+  title: string;
+}
+
+export interface PublicReviewUser {
+  _id: string;
+  name: string;
+  profileImage: string | null;
+}
+
+export interface PublicReview {
+  _id: string;
+  orderId: string;
+  reviewer: PublicReviewUser;
+  seller: PublicReviewUser;
+  listing: PublicReviewListing;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  isVerifiedPurchase: boolean; // Computed: true when order.status = "delivered"
 }
