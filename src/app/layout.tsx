@@ -1,7 +1,5 @@
 import { Manrope, DM_Sans } from "next/font/google";
 import "./globals.css";
-import { Navbar } from "@/components/shared/navbar";
-import { Footer } from "@/components/shared/footer";
 import { Toaster } from "sonner";
 
 const manrope = Manrope({
@@ -32,10 +30,8 @@ export default function RootLayout({
       lang="en"
       className={`${manrope.variable} ${dmSans.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[var(--brand-ivory)] text-[var(--brand-charcoal)]">
-        <Navbar />
+      <body className="min-h-full bg-[var(--brand-ivory)] text-[var(--brand-charcoal)]">
         {children}
-        <Footer />
         <Toaster
           position="bottom-right"
           richColors

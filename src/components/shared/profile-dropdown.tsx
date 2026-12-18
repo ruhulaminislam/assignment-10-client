@@ -52,6 +52,7 @@ function getRoleLabel(role?: string | null): string {
 
 function getProfileHref(role?: string | null): string {
   if (role === "seller") return "/dashboard/seller/profile";
+  if (role === "admin") return "/dashboard/admin/profile";
   return "/dashboard/user/profile";
 }
 

@@ -35,7 +35,7 @@
     "**/*.mts",
     "**/*.ts",
     "**/*.tsx"
-, "src/app/page.tsx"  ],
+, "src/app/(main)/page.tsx"  ],
   "exclude": [
     "node_modules"
   ]
