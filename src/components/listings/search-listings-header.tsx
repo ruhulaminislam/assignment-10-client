@@ -27,16 +27,16 @@ export function SearchListingsHeader({ search }: SearchListingsHeaderProps): Rea
   };
 
   return (
-    <section className="bg-[var(--brand-sage)]/30 py-8 sm:py-12">
+    <section className="bg-[var(--brand-sage)]/30 py-6 sm:py-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-8">
+        <div className="text-center mb-5">
           <h1
-            className="text-3xl sm:text-4xl font-bold tracking-tight mb-2"
+            className="text-2xl sm:text-3xl font-bold tracking-tight mb-1.5"
             style={{ fontFamily: "var(--font-heading)", color: "var(--brand-charcoal)" }}
           >
             Browse Listings
           </h1>
-          <p className="text-lg text-[var(--brand-charcoal)]/70">
+          <p className="text-sm sm:text-base text-[var(--brand-charcoal)]/70">
             Find pre-owned goods from verified sellers
           </p>
         </div>
@@ -51,7 +51,7 @@ export function SearchListingsHeader({ search }: SearchListingsHeaderProps): Rea
               defaultValue={search || ""}
               placeholder="Search listings by title or description..."
               disabled={isPending}
-              className="w-full h-12 rounded-lg border border-[var(--brand-sage)] bg-white pl-11 pr-4 text-sm text-[var(--brand-charcoal)] placeholder:text-[var(--brand-charcoal)]/40 transition-colors duration-150 focus:outline-none focus:border-[var(--brand-pine)] focus:ring-2 focus:ring-[var(--brand-pine)]/20 disabled:opacity-50"
+              className="w-full h-11 rounded-lg border border-[var(--brand-sage)] bg-white pl-11 pr-4 text-sm text-[var(--brand-charcoal)] placeholder:text-[var(--brand-charcoal)]/40 transition-colors duration-150 focus:outline-none focus:border-[var(--brand-pine)] focus:ring-2 focus:ring-[var(--brand-pine)]/20 disabled:opacity-50"
             />
             <button
               type="submit"

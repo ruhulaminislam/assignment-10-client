@@ -2,7 +2,7 @@
 
 import { FormEvent, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDownIcon } from "lucide-react";
+import type { PublicCategory } from "@/lib/api";
 
 interface ListingsFiltersProps {
   params: {
@@ -15,43 +15,75 @@ interface ListingsFiltersProps {
     sort?: string;
     page?: string;
   };
+  categories: PublicCategory[];
 }
 
-const CONDITIONS = ["new", "like-new", "used", "refurbished"];
+const CONDITIONS: { value: string; label: string }[] = [
+  { value: "new", label: "New" },
+  { value: "like-new", label: "Like New" },
+  { value: "used", label: "Used" },
+  { value: "refurbished", label: "Refurbished" },
+];
 
-export function ListingsFilters({ params }: ListingsFiltersProps): React.JSX.Element {
+export function ListingsFilters({ params, categories }: ListingsFiltersProps): React.JSX.Element {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+
+  // Builds a `/listings` URL from the current filter state plus any overrides,
+  // always resetting to page 1 so stale page numbers never survive a filter change.
+  const buildFiltersUrl = (
+    overrides: Partial<{
+      category: string;
+      minPrice: string;
+      maxPrice: string;
+      condition: string;
+      location: string;
+    }> = {},
+  ): string => {
+    const merged = {
+      search: params.search,
+      sort: params.sort,
+      category: overrides.category ?? params.category,
+      minPrice: overrides.minPrice ?? params.minPrice,
+      maxPrice: overrides.maxPrice ?? params.maxPrice,
+      condition: overrides.condition ?? params.condition,
+      location: overrides.location ?? params.location,
+    };
+
+    const queryParams = new URLSearchParams();
+    (Object.entries(merged) as [string, string | undefined][]).forEach(
+      ([key, value]) => {
+        if (value) {
+          queryParams.set(key, value);
+        }
+      },
+    );
+    queryParams.set("page", "1");
+
+    const queryString = queryParams.toString();
+    return queryString ? `/listings?${queryString}` : "/listings?page=1";
+  };
 
   const handleFilterChange = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
 
-    const queryParams = new URLSearchParams();
-
-    if (params.search) {
-      queryParams.set("search", params.search);
-    }
-
-    const category = formData.get("category") as string;
-    if (category) queryParams.set("category", category);
-
-    const minPrice = formData.get("minPrice") as string;
-    if (minPrice) queryParams.set("minPrice", minPrice);
-
-    const maxPrice = formData.get("maxPrice") as string;
-    if (maxPrice) queryParams.set("maxPrice", maxPrice);
-
-    const condition = formData.get("condition") as string;
-    if (condition) queryParams.set("condition", condition);
-
-    const location = formData.get("location") as string;
-    if (location) queryParams.set("location", location);
-
-    queryParams.set("page", "1");
-
     startTransition(() => {
-      router.push(`/listings?${queryParams.toString()}`);
+      router.push(
+        buildFiltersUrl({
+          category: (formData.get("category") as string) || "",
+          minPrice: (formData.get("minPrice") as string) || "",
+          maxPrice: (formData.get("maxPrice") as string) || "",
+          condition: (formData.get("condition") as string) || "",
+          location: (formData.get("location") as string) || "",
+        }),
+      );
+    });
+  };
+
+  const handleConditionChange = (condition: string) => {
+    startTransition(() => {
+      router.push(buildFiltersUrl({ condition }));
     });
   };
 
@@ -74,13 +106,13 @@ export function ListingsFilters({ params }: ListingsFiltersProps): React.JSX.Ele
   );
 
   return (
-    <div className="bg-white border border-[var(--brand-sage)] rounded-lg p-6">
-      <form onSubmit={handleFilterChange} className="space-y-6">
+    <div className="bg-white border border-[var(--brand-sage)] rounded-lg p-5">
+      <form onSubmit={handleFilterChange} className="space-y-5">
         {/* Category Filter */}
         <div>
           <label
             htmlFor="category"
-            className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-3"
+            className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-2"
           >
             Category
           </label>
@@ -99,26 +131,26 @@ export function ListingsFilters({ params }: ListingsFiltersProps): React.JSX.Ele
             }}
           >
             <option value="">All Categories</option>
-            {/* Categories will be populated from API in Phase 5 */}
-            <option value="electronics">Electronics</option>
-            <option value="furniture">Furniture</option>
-            <option value="clothing">Clothing</option>
-            <option value="books">Books</option>
+            {categories.map((category) => (
+              <option key={category._id} value={category._id}>
+                {category.name}
+              </option>
+            ))}
           </select>
         </div>
 
         {/* Price Range */}
         <div>
-          <label className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-3">
+          <label className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-2">
             Price Range
           </label>
-          <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <label
                 htmlFor="minPrice"
                 className="text-xs text-[var(--brand-charcoal)]/60 mb-1 block"
               >
-                Minimum
+                Min
               </label>
               <input
                 type="number"
@@ -126,7 +158,7 @@ export function ListingsFilters({ params }: ListingsFiltersProps): React.JSX.Ele
                 name="minPrice"
                 defaultValue={params.minPrice || ""}
                 min="0"
-                placeholder="Min price"
+                placeholder="0"
                 disabled={isPending}
                 className="w-full h-10 rounded-lg border border-[var(--brand-sage)] bg-white px-3 text-sm text-[var(--brand-charcoal)] placeholder:text-[var(--brand-charcoal)]/40 transition-colors duration-150 focus:outline-none focus:border-[var(--brand-pine)] focus:ring-2 focus:ring-[var(--brand-pine)]/20 disabled:opacity-50"
               />
@@ -136,7 +168,7 @@ export function ListingsFilters({ params }: ListingsFiltersProps): React.JSX.Ele
                 htmlFor="maxPrice"
                 className="text-xs text-[var(--brand-charcoal)]/60 mb-1 block"
               >
-                Maximum
+                Max
               </label>
               <input
                 type="number"
@@ -144,7 +176,7 @@ export function ListingsFilters({ params }: ListingsFiltersProps): React.JSX.Ele
                 name="maxPrice"
                 defaultValue={params.maxPrice || ""}
                 min="0"
-                placeholder="Max price"
+                placeholder="Any"
                 disabled={isPending}
                 className="w-full h-10 rounded-lg border border-[var(--brand-sage)] bg-white px-3 text-sm text-[var(--brand-charcoal)] placeholder:text-[var(--brand-charcoal)]/40 transition-colors duration-150 focus:outline-none focus:border-[var(--brand-pine)] focus:ring-2 focus:ring-[var(--brand-pine)]/20 disabled:opacity-50"
               />
@@ -154,25 +186,39 @@ export function ListingsFilters({ params }: ListingsFiltersProps): React.JSX.Ele
 
         {/* Condition Filter */}
         <div>
-          <label className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-3">
+          <span className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-2">
             Condition
-          </label>
-          <div className="space-y-2">
-            {CONDITIONS.map((cond) => (
-              <label key={cond} className="flex items-center cursor-pointer">
-                <input
-                  type="radio"
-                  name="condition"
-                  value={cond}
-                  checked={params.condition === cond}
-                  disabled={isPending}
-                  className="h-4 w-4 rounded border-[var(--brand-sage)] text-[var(--brand-pine)] focus:ring-2 focus:ring-[var(--brand-pine)]/20 disabled:opacity-50"
-                />
-                <span className="ml-3 text-sm text-[var(--brand-charcoal)] capitalize">
-                  {cond.replace("-", " ")}
-                </span>
-              </label>
-            ))}
+          </span>
+          <div className="grid grid-cols-2 gap-2">
+            {CONDITIONS.map((cond) => {
+              const inputId = `condition-${cond.value}`;
+              const isSelected = params.condition === cond.value;
+              return (
+                <label
+                  key={cond.value}
+                  htmlFor={inputId}
+                  className={`flex items-center gap-2.5 cursor-pointer rounded-lg border px-3 h-10 transition-colors duration-150 ${
+                    isSelected
+                      ? "border-[var(--brand-pine)] bg-[var(--brand-sage)]/40"
+                      : "border-[var(--brand-sage)] hover:bg-[var(--brand-sage)]/30"
+                  } ${isPending ? "opacity-50 pointer-events-none" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    id={inputId}
+                    name="condition"
+                    value={cond.value}
+                    checked={isSelected}
+                    onChange={() => handleConditionChange(cond.value)}
+                    disabled={isPending}
+                    className="h-4 w-4 shrink-0 accent-[var(--brand-pine)]"
+                  />
+                  <span className="text-sm text-[var(--brand-charcoal)] truncate">
+                    {cond.label}
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </div>
 
@@ -180,7 +226,7 @@ export function ListingsFilters({ params }: ListingsFiltersProps): React.JSX.Ele
         <div>
           <label
             htmlFor="location"
-            className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-3"
+            className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-2"
           >
             Location
           </label>
@@ -196,11 +242,11 @@ export function ListingsFilters({ params }: ListingsFiltersProps): React.JSX.Ele
         </div>
 
         {/* Filter Actions */}
-        <div className="space-y-3 pt-4">
+        <div className="flex gap-3 pt-1">
           <button
             type="submit"
             disabled={isPending}
-            className="w-full px-4 py-2 bg-[var(--brand-pine)] text-[var(--brand-ivory)] rounded-lg text-sm font-semibold transition-colors duration-150 hover:bg-[var(--brand-pine)]/85 disabled:opacity-50"
+            className="flex-1 px-4 py-2 bg-[var(--brand-pine)] text-[var(--brand-ivory)] rounded-lg text-sm font-semibold transition-colors duration-150 hover:bg-[var(--brand-pine)]/85 disabled:opacity-50"
           >
             {isPending ? "Applying..." : "Apply Filters"}
           </button>
@@ -209,9 +255,9 @@ export function ListingsFilters({ params }: ListingsFiltersProps): React.JSX.Ele
               type="button"
               onClick={handleClearFilters}
               disabled={isPending}
-              className="w-full px-4 py-2 border border-[var(--brand-sage)] text-[var(--brand-charcoal)] rounded-lg text-sm font-semibold transition-colors duration-150 hover:bg-[var(--brand-sage)]/30 disabled:opacity-50"
+              className="px-4 py-2 border border-[var(--brand-sage)] text-[var(--brand-charcoal)] rounded-lg text-sm font-semibold transition-colors duration-150 hover:bg-[var(--brand-sage)]/30 disabled:opacity-50"
             >
-              Clear Filters
+              Clear
             </button>
           )}
         </div>

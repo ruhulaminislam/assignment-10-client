@@ -1,0 +1,160 @@
+const CATEGORIES_PATH = "/api/v1/categories";
+const LISTINGS_PATH = "/api/v1/listings";
+
+export type ListingCondition =
+  | "new"
+  | "like-new"
+  | "used"
+  | "refurbished";
+
+export type ListingSort =
+  | "price_asc"
+  | "price_desc"
+  | "newest"
+  | "popular";
+
+export interface PublicListingCategory {
+  _id: string;
+  name: string;
+}
+
+export interface PublicListingSeller {
+  _id: string;
+  name: string;
+  profileImage: string | null;
+}
+
+export interface PublicListing {
+  _id: string;
+  title: string;
+  description: string;
+  images: string[];
+  price: number;
+  category: PublicListingCategory | null;
+  condition: ListingCondition;
+  location: string;
+  seller: PublicListingSeller | null;
+  status: string;
+  isFeatured: boolean;
+  views: number;
+  createdAt: string;
+}
+
+export interface PublicListingsResult {
+  listings: PublicListing[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface ListingsQueryParams {
+  search?: string;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  condition?: ListingCondition;
+  location?: string;
+  sort?: ListingSort;
+  page?: number;
+  limit?: number;
+}
+
+interface ListingsResponse {
+  success: boolean;
+  message?: string;
+  data?: PublicListingsResult;
+}
+
+export interface PublicCategory {
+  _id: string;
+  name: string;
+  description: string;
+  image: string;
+  isActive: boolean;
+}
+
+interface CategoriesResponse {
+  success: boolean;
+  data?: PublicCategory[];
+}
+
+function getApiBaseUrl(): string {
+  const baseUrl = process.env.NEXT_PUBLIC_SERVER_URL;
+  if (!baseUrl) {
+    throw new Error("NEXT_PUBLIC_SERVER_URL is not configured");
+  }
+  return baseUrl.replace(/\/+$/, "");
+}
+
+export async function getCategories(): Promise<PublicCategory[]> {
+  const response = await fetch(`${getApiBaseUrl()}${CATEGORIES_PATH}`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Categories request failed with status ${response.status}`);
+  }
+
+  const body = (await response.json()) as CategoriesResponse;
+
+  if (!body.success || !Array.isArray(body.data)) {
+    throw new Error("Categories response was not in the expected format");
+  }
+
+  return body.data;
+}
+
+function appendParam(
+  queryParams: URLSearchParams,
+  name: string,
+  value: string | number | undefined
+): void {
+  if (value === undefined || value === "") {
+    return;
+  }
+  queryParams.set(name, String(value));
+}
+
+export async function getListings(
+  params: ListingsQueryParams = {},
+): Promise<PublicListingsResult> {
+  const queryParams = new URLSearchParams();
+
+  appendParam(queryParams, "search", params.search);
+  appendParam(queryParams, "category", params.category);
+  appendParam(queryParams, "minPrice", params.minPrice);
+  appendParam(queryParams, "maxPrice", params.maxPrice);
+  appendParam(queryParams, "condition", params.condition);
+  appendParam(queryParams, "location", params.location);
+  appendParam(queryParams, "sort", params.sort);
+  appendParam(queryParams, "page", params.page);
+  appendParam(queryParams, "limit", params.limit);
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${LISTINGS_PATH}?${queryString}`
+    : `${getApiBaseUrl()}${LISTINGS_PATH}`;
+
+  const response = await fetch(requestUrl, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Listings request failed with status ${response.status}`);
+  }
+
+  const body = (await response.json()) as ListingsResponse;
+
+  if (
+    !body.success ||
+    !body.data ||
+    !Array.isArray(body.data.listings) ||
+    typeof body.data.total !== "number" ||
+    typeof body.data.page !== "number" ||
+    typeof body.data.totalPages !== "number"
+  ) {
+    throw new Error("Listings response was not in the expected format");
+  }
+
+  return body.data;
+}

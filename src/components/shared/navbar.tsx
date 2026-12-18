@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { SearchIcon, MenuIcon, ShoppingBagIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { CategoriesDropdown } from "@/components/navbar/categories-dropdown";
 import {
   Sheet,
   SheetContent,
@@ -25,6 +24,7 @@ interface NavLink {
 const NAV_LINKS: NavLink[] = [
   { href: "/", label: "Home" },
   { href: "/listings", label: "Browse Listings" },
+  { href: "/categories", label: "Categories" },
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
 ];
@@ -90,9 +90,6 @@ export function Navbar(): React.JSX.Element {
               {label}
             </Link>
           ))}
-          
-          {/* Categories Dropdown */}
-          <CategoriesDropdown />
         </nav>
 
         {/* Search bar — desktop */}
@@ -264,55 +261,6 @@ export function Navbar(): React.JSX.Element {
                     }
                   />
                 ))}
-
-                {/* Mobile Categories Section */}
-                <div className="pt-2 mt-auto border-t border-[var(--brand-sage)]">
-                  <div className="px-4 py-2">
-                    <p className="text-xs font-semibold text-[var(--brand-charcoal)]/60 uppercase tracking-wide">
-                      Categories
-                    </p>
-                  </div>
-                  <SheetClose
-                    render={
-                      <Link
-                        href="/categories/electronics"
-                        className="flex items-center rounded-md px-4 py-2 text-sm text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] hover:text-[var(--brand-pine)] transition-colors duration-150"
-                      >
-                        Electronics
-                      </Link>
-                    }
-                  />
-                  <SheetClose
-                    render={
-                      <Link
-                        href="/categories/furniture"
-                        className="flex items-center rounded-md px-4 py-2 text-sm text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] hover:text-[var(--brand-pine)] transition-colors duration-150"
-                      >
-                        Furniture
-                      </Link>
-                    }
-                  />
-                  <SheetClose
-                    render={
-                      <Link
-                        href="/categories/clothing"
-                        className="flex items-center rounded-md px-4 py-2 text-sm text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] hover:text-[var(--brand-pine)] transition-colors duration-150"
-                      >
-                        Clothing
-                      </Link>
-                    }
-                  />
-                  <SheetClose
-                    render={
-                      <Link
-                        href="/categories/books"
-                        className="flex items-center rounded-md px-4 py-2 text-sm text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] hover:text-[var(--brand-pine)] transition-colors duration-150"
-                      >
-                        Books
-                      </Link>
-                    }
-                  />
-                </div>
               </nav>
 
               {/* Mobile auth / account section */}

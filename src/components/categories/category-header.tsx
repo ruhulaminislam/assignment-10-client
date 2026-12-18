@@ -7,16 +7,6 @@ interface CategoryHeaderProps {
   categoryId: string;
 }
 
-// Sample category data structure - will be replaced with real API data in Phase 5
-// This is prepared for integration with GET /api/v1/categories/:id endpoint
-interface Category {
-  _id: string;
-  name: string;
-  description: string;
-  image?: string;
-  isActive: boolean;
-}
-
 export function CategoryHeader({ categoryId }: CategoryHeaderProps): React.JSX.Element {
   // In Phase 5, this will fetch from GET /api/v1/categories/:id
   // For now, we show a placeholder with the structure ready for integration
@@ -68,19 +58,6 @@ export function CategoryHeader({ categoryId }: CategoryHeaderProps): React.JSX.E
                 style={{ color: "var(--brand-pine)" }}
               >
                 {categoryId}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <span
-                className="text-sm font-semibold text-[var(--brand-charcoal)]/60"
-              >
-                Status
-              </span>
-              <span
-                className="text-lg font-semibold"
-                style={{ color: "var(--brand-pine)" }}
-              >
-                Active
               </span>
             </div>
           </div>
