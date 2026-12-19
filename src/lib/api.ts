@@ -2,6 +2,7 @@ const CATEGORIES_PATH = "/api/v1/categories";
 const LISTINGS_PATH = "/api/v1/listings";
 const USERS_ME_PATH = "/api/v1/users/me";
 const USERS_PATH = "/api/v1/users";
+const SELLER_APPLICATIONS_PATH = "/api/v1/seller-applications";
 
 export type ListingCondition =
   | "new"
@@ -753,6 +754,18 @@ export interface AdminSellersQueryParams {
   limit?: number;
 }
 
+export interface UpdateSellerStatusPayload {
+  sellerStatus: SellerStatus;
+}
+
+interface UpdateSellerStatusResponse {
+  success?: boolean;
+  message?: string;
+  data?: {
+    user?: UpdatedProfileUser;
+  };
+}
+
 interface AdminSellersResponse {
   success: boolean;
   message?: string;
@@ -813,4 +826,417 @@ export async function getAdminSellersList(
   }
 
   return body.data;
+}
+
+export async function updateSellerStatus(
+  userId: string,
+  payload: UpdateSellerStatusPayload,
+  token: string,
+): Promise<UpdatedProfileUser> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${USERS_PATH}/${encodeURIComponent(userId)}/seller-status`,
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+  } catch {
+    throw new ProfileApiError(
+      "Unable to reach the server. Please check your connection and try again.",
+      0,
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new ProfileApiError(
+        backendMessage || "Your session has expired. Please sign in again.",
+        401,
+      );
+    }
+    if (response.status === 403) {
+      throw new ProfileApiError(
+        backendMessage || "You do not have permission to update seller status.",
+        403,
+      );
+    }
+    if (response.status >= 500) {
+      throw new ProfileApiError(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+        response.status,
+      );
+    }
+    throw new ProfileApiError(
+      backendMessage || "Unable to update seller status. Please try again.",
+      response.status,
+    );
+  }
+
+  const parsed = body as UpdateSellerStatusResponse | null;
+  if (!parsed || parsed.success !== true || !parsed.data?.user) {
+    throw new ProfileApiError(
+      "The server returned an unexpected seller status response. Please try again.",
+      response.status,
+    );
+  }
+
+  return parsed.data.user;
+}
+
+// Seller Application types and APIs
+export type SellerApplicationStatus = "pending" | "approved" | "rejected";
+
+export interface SellerApplication {
+  _id: string;
+  userId: string;
+  businessName: string;
+  businessDescription: string;
+  nidOrDocument: string;
+  status: SellerApplicationStatus;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateSellerApplicationPayload {
+  businessName: string;
+  businessDescription: string;
+  nidOrDocument: string;
+}
+
+interface SellerApplicationResponse {
+  success: boolean;
+  message?: string;
+  data?: SellerApplication | null;
+}
+
+export async function createSellerApplication(
+  payload: CreateSellerApplicationPayload,
+  token: string,
+): Promise<SellerApplication> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${SELLER_APPLICATIONS_PATH}`,
+      {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to submit a seller application.",
+      );
+    }
+    if (response.status === 409) {
+      throw new Error(
+        backendMessage || "You already have a pending application.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        "Unable to submit your application. Please try again.",
+    );
+  }
+
+  const parsed = body as SellerApplicationResponse | null;
+  if (!parsed || parsed.success !== true || !parsed.data) {
+    throw new Error(
+      "The server returned an unexpected response. Please try again.",
+    );
+  }
+
+  return parsed.data;
+}
+
+export async function getMySellerApplication(
+  token: string,
+): Promise<SellerApplication | null> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${SELLER_APPLICATIONS_PATH}/my`,
+      {
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  if (response.status === 404) {
+    return null;
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        "Unable to retrieve your application. Please try again.",
+    );
+  }
+
+  const parsed = body as SellerApplicationResponse | null;
+  if (!parsed || parsed.success !== true) {
+    throw new Error(
+      "The server returned an unexpected response. Please try again.",
+    );
+  }
+
+  return parsed.data || null;
+}
+
+// Admin Seller Applications List API
+export interface AdminSellerApplication {
+  _id: string;
+  userId: string;
+  businessName: string;
+  businessDescription: string;
+  nidOrDocument: string;
+  status: SellerApplicationStatus;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  applicant: {
+    _id: string;
+    name: string;
+    email: string;
+  };
+}
+
+export interface AdminSellerApplicationsQueryParams {
+  status?: SellerApplicationStatus;
+  page: number;
+  limit: number;
+}
+
+export interface AdminSellerApplicationsListResult {
+  applications: AdminSellerApplication[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+interface AdminSellerApplicationsResponse {
+  success: boolean;
+  message?: string;
+  data?: AdminSellerApplicationsListResult;
+}
+
+export async function getAdminSellerApplicationsList(
+  params: AdminSellerApplicationsQueryParams,
+  token: string,
+): Promise<AdminSellerApplicationsListResult> {
+  const queryParams = new URLSearchParams();
+
+  if (params.status) {
+    queryParams.set("status", params.status);
+  }
+  if (params.page !== undefined) {
+    queryParams.set("page", String(params.page));
+  }
+  if (params.limit !== undefined) {
+    queryParams.set("limit", String(params.limit));
+  }
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${SELLER_APPLICATIONS_PATH}?${queryString}`
+    : `${getApiBaseUrl()}${SELLER_APPLICATIONS_PATH}`;
+
+  const response = await fetch(requestUrl, {
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+    if (response.status === 403) {
+      throw new Error("You do not have permission to access this resource.");
+    }
+    throw new Error(
+      `Admin seller applications request failed with status ${response.status}`,
+    );
+  }
+
+  const body = (await response.json()) as AdminSellerApplicationsResponse;
+
+  if (
+    !body.success ||
+    !body.data ||
+    !Array.isArray(body.data.applications) ||
+    typeof body.data.total !== "number" ||
+    typeof body.data.page !== "number" ||
+    typeof body.data.totalPages !== "number"
+  ) {
+    throw new Error(
+      "Admin seller applications response was not in the expected format",
+    );
+  }
+
+  return body.data;
+}
+
+export interface ReviewSellerApplicationPayload {
+  status: "approved" | "rejected";
+}
+
+interface ReviewedSellerApplicationResponse {
+  success?: boolean;
+  message?: string;
+  data?: SellerApplication;
+}
+
+export async function reviewSellerApplication(
+  applicationId: string,
+  payload: ReviewSellerApplicationPayload,
+  token: string,
+): Promise<SellerApplication> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${SELLER_APPLICATIONS_PATH}/${encodeURIComponent(applicationId)}/review`,
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+  } catch {
+    throw new ProfileApiError(
+      "Unable to reach the server. Please check your connection and try again.",
+      0,
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new ProfileApiError(
+        backendMessage || "Your session has expired. Please sign in again.",
+        401,
+      );
+    }
+    if (response.status === 403) {
+      throw new ProfileApiError(
+        backendMessage ||
+          "You do not have permission to review seller applications.",
+        403,
+      );
+    }
+    if (response.status >= 500) {
+      throw new ProfileApiError(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+        response.status,
+      );
+    }
+    throw new ProfileApiError(
+      backendMessage ||
+        "Unable to review seller application. Please try again.",
+      response.status,
+    );
+  }
+
+  const parsed = body as ReviewedSellerApplicationResponse | null;
+  if (!parsed || parsed.success !== true || !parsed.data) {
+    throw new ProfileApiError(
+      "The server returned an unexpected seller application response. Please try again.",
+      response.status,
+    );
+  }
+
+  return parsed.data;
 }

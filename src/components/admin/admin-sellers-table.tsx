@@ -6,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
 import {
   ClockIcon,
   CheckCircle2Icon,
@@ -13,11 +14,13 @@ import {
   ShieldCheckIcon,
   ShieldOffIcon,
   BriefcaseIcon,
+  PencilIcon,
 } from "lucide-react";
 import type { AdminSellerListItem } from "@/lib/api";
 
 interface AdminSellersTableProps {
   sellers: AdminSellerListItem[];
+  onUpdateStatus?: (seller: AdminSellerListItem) => void;
 }
 
 function formatDate(isoString: string): string {
@@ -62,6 +65,7 @@ function getStatusBadge(status: string): React.JSX.Element {
 
 export function AdminSellersTable({
   sellers,
+  onUpdateStatus,
 }: AdminSellersTableProps): React.JSX.Element {
   return (
     <div className="rounded-xl border border-[var(--brand-sage)] bg-white overflow-hidden">
@@ -116,7 +120,22 @@ export function AdminSellersTable({
                 )}
               </TableCell>
               <TableCell className="text-center">
-                {getStatusBadge(seller.sellerStatus)}
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {getStatusBadge(seller.sellerStatus)}
+                  {onUpdateStatus && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => onUpdateStatus(seller)}
+                      className="border-[var(--brand-sage)] bg-white text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)]/30"
+                      aria-label={`Update seller status for ${seller.name}`}
+                    >
+                      <PencilIcon className="h-3 w-3" aria-hidden="true" />
+                      Update Status
+                    </Button>
+                  )}
+                </div>
               </TableCell>
               <TableCell className="text-center">
                 {seller.isBanned ? (

@@ -1,4 +1,4 @@
-import { AdminSellersContent } from "@/components/admin/admin-sellers-content";
+import { AdminSellersWithTabsContent } from "@/components/admin/admin-sellers-with-tabs-content";
 
 export const metadata = {
   title: "Manage Sellers | Admin Dashboard | Bechedaw.com",
@@ -7,7 +7,9 @@ export const metadata = {
 
 interface AdminSellersPageProps {
   searchParams: Promise<{
+    tab?: string;
     sellerStatus?: string;
+    status?: string;
     page?: string;
   }>;
 }
@@ -32,8 +34,8 @@ export default async function AdminSellersPage({
         </p>
       </div>
 
-      {/* Content */}
-      <AdminSellersContent searchParams={params} />
+      {/* Content with Tabs */}
+      <AdminSellersWithTabsContent searchParams={params} />
     </div>
   );
 }
