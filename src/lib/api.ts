@@ -87,18 +87,48 @@ export interface PublicCategory {
   isActive: boolean;
 }
 
+export interface AdminCategory extends PublicCategory {
+  listingCount: number;
+}
+
 export interface PopularCategory extends PublicCategory {
   listingCount: number;
 }
 
+export interface CreateCategoryPayload {
+  name: string;
+  description: string;
+  image: string;
+  isActive?: boolean;
+}
+
+export interface UpdateCategoryPayload {
+  name?: string;
+  description?: string;
+  image?: string;
+  isActive?: boolean;
+}
+
 interface CategoriesResponse {
   success: boolean;
-  data?: PublicCategory[];
+  data?: PublicCategory[] | AdminCategory[];
 }
 
 interface PopularCategoriesResponse {
   success: boolean;
   data?: PopularCategory[];
+}
+
+interface CreateCategoryResponse {
+  success: boolean;
+  message?: string;
+  data?: PublicCategory;
+}
+
+interface UpdateCategoryResponse {
+  success: boolean;
+  message?: string;
+  data?: PublicCategory;
 }
 
 export type ProfileUpdateField =
@@ -174,9 +204,18 @@ function getApiBaseUrl(): string {
   return baseUrl.replace(/\/+$/, "");
 }
 
-export async function getCategories(): Promise<PublicCategory[]> {
+export async function getCategories(token?: string): Promise<PublicCategory[]> {
+  const headers: HeadersInit = {
+    "Content-Type": "application/json",
+  };
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
   const response = await fetch(`${getApiBaseUrl()}${CATEGORIES_PATH}`, {
     cache: "no-store",
+    headers,
   });
 
   if (!response.ok) {
@@ -192,9 +231,43 @@ export async function getCategories(): Promise<PublicCategory[]> {
   return body.data;
 }
 
-export async function getPopularCategories(): Promise<PopularCategory[]> {
+export async function getAdminCategories(token: string): Promise<AdminCategory[]> {
+  const headers: HeadersInit = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  };
+
+  const response = await fetch(`${getApiBaseUrl()}${CATEGORIES_PATH}`, {
+    cache: "no-store",
+    headers,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Categories request failed with status ${response.status}`);
+  }
+
+  const body = (await response.json()) as CategoriesResponse;
+
+  if (!body.success || !Array.isArray(body.data)) {
+    throw new Error("Categories response was not in the expected format");
+  }
+
+  // Type assertion: when authenticated as admin, we get AdminCategory[]
+  return body.data as AdminCategory[];
+}
+
+export async function getPopularCategories(token?: string): Promise<PopularCategory[]> {
+  const headers: HeadersInit = {
+    "Content-Type": "application/json",
+  };
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
   const response = await fetch(`${getApiBaseUrl()}${CATEGORIES_PATH}/popular`, {
     cache: "no-store",
+    headers,
   });
 
   if (!response.ok) {
@@ -209,6 +282,113 @@ export async function getPopularCategories(): Promise<PopularCategory[]> {
 
   return body.data;
 }
+
+export async function createCategory(
+  payload: CreateCategoryPayload,
+  token: string,
+): Promise<PublicCategory> {
+  const response = await fetch(`${getApiBaseUrl()}${CATEGORIES_PATH}`, {
+    method: "POST",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Failed to create category (status ${response.status})`;
+    
+    try {
+      const body = await response.json();
+      if (body && typeof body === "object" && "message" in body && typeof body.message === "string") {
+        errorMessage = body.message;
+      }
+    } catch {
+      // Ignore JSON parse errors
+    }
+
+    throw new Error(errorMessage);
+  }
+
+  const body = (await response.json()) as CreateCategoryResponse;
+
+  if (!body.success || !body.data) {
+    throw new Error("Category creation response was not in the expected format");
+  }
+
+  return body.data;
+}
+
+export async function updateCategory(
+  categoryId: string,
+  payload: UpdateCategoryPayload,
+  token: string,
+): Promise<PublicCategory> {
+  const response = await fetch(`${getApiBaseUrl()}${CATEGORIES_PATH}/${categoryId}`, {
+    method: "PATCH",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Failed to update category (status ${response.status})`;
+    
+    try {
+      const body = await response.json();
+      if (body && typeof body === "object" && "message" in body && typeof body.message === "string") {
+        errorMessage = body.message;
+      }
+    } catch {
+      // Ignore JSON parse errors
+    }
+
+    throw new Error(errorMessage);
+  }
+
+  const body = (await response.json()) as UpdateCategoryResponse;
+
+  if (!body.success || !body.data) {
+    throw new Error("Category update response was not in the expected format");
+  }
+
+  return body.data;
+}
+
+export async function deleteCategory(
+  categoryId: string,
+  token: string,
+): Promise<void> {
+  const response = await fetch(`${getApiBaseUrl()}${CATEGORIES_PATH}/${categoryId}`, {
+    method: "DELETE",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Failed to delete category (status ${response.status})`;
+    
+    try {
+      const body = await response.json();
+      if (body && typeof body === "object" && "message" in body && typeof body.message === "string") {
+        errorMessage = body.message;
+      }
+    } catch {
+      // Ignore JSON parse errors
+    }
+
+    throw new Error(errorMessage);
+  }
+}
+
 
 function appendParam(
   queryParams: URLSearchParams,
