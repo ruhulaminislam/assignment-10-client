@@ -9,7 +9,7 @@ interface CategoryCardProps {
 export function CategoryCard({ category }: CategoryCardProps): React.JSX.Element {
   return (
     <Link
-      href={`/categories/${category._id}`}
+      href={`/listings?category=${category._id}`}
       className="group flex h-full flex-col overflow-hidden rounded-lg border border-[var(--brand-sage)] bg-white transition-all duration-150 hover:border-[var(--brand-pine)]/40 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)]"
     >
       {/* Category Image */}

@@ -1,5 +1,6 @@
 const CATEGORIES_PATH = "/api/v1/categories";
 const LISTINGS_PATH = "/api/v1/listings";
+const USERS_ME_PATH = "/api/v1/users/me";
 
 export type ListingCondition =
   | "new"
@@ -97,6 +98,60 @@ interface CategoriesResponse {
 interface PopularCategoriesResponse {
   success: boolean;
   data?: PopularCategory[];
+}
+
+export type ProfileUpdateField =
+  | "name"
+  | "profileImage"
+  | "phone"
+  | "address";
+
+export type UpdateMyProfilePayload = Partial<
+  Record<ProfileUpdateField, string>
+>;
+
+export interface UpdatedProfileUser {
+  _id: string;
+  name: string;
+  email: string;
+  role: string;
+  sellerStatus: string | null;
+  profileImage: string | null;
+  phone: string | null;
+  address: string | null;
+  isBanned: boolean;
+  isSuspended: boolean;
+  businessName: string | null;
+  businessDescription: string | null;
+  createdAt: string;
+}
+
+interface UpdateMyProfileResponse {
+  success?: boolean;
+  message?: string;
+  data?: {
+    user?: UpdatedProfileUser;
+  };
+}
+
+export class ProfileApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ProfileApiError";
+    this.status = status;
+  }
+}
+
+function getBackendErrorMessage(body: unknown): string | null {
+  if (typeof body !== "object" || body === null) {
+    return null;
+  }
+  const message = (body as { message?: unknown }).message;
+  return typeof message === "string" && message.trim()
+    ? message.trim()
+    : null;
 }
 
 function getApiBaseUrl(): string {
@@ -231,6 +286,74 @@ export async function getListingById(
   }
 
   return listing;
+}
+
+export async function updateMyProfile(
+  payload: UpdateMyProfilePayload,
+  token: string,
+): Promise<UpdatedProfileUser> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${USERS_ME_PATH}`, {
+      method: "PATCH",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new ProfileApiError(
+      "Unable to reach the server. Please check your connection and try again.",
+      0,
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new ProfileApiError(
+        backendMessage || "Your session has expired. Please sign in again.",
+        401,
+      );
+    }
+    if (response.status === 403) {
+      throw new ProfileApiError(
+        backendMessage || "You do not have permission to update this profile.",
+        403,
+      );
+    }
+    if (response.status >= 500) {
+      throw new ProfileApiError(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+        response.status,
+      );
+    }
+    throw new ProfileApiError(
+      backendMessage || "Unable to update your profile. Please try again.",
+      response.status,
+    );
+  }
+
+  const parsed = body as UpdateMyProfileResponse | null;
+  if (!parsed || parsed.success !== true || !parsed.data?.user) {
+    throw new ProfileApiError(
+      "The server returned an unexpected profile response. Please try again.",
+      response.status,
+    );
+  }
+
+  return parsed.data.user;
 }
 
 // Review types for Customer Testimonials
