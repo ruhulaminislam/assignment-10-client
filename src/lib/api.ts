@@ -1,6 +1,7 @@
 const CATEGORIES_PATH = "/api/v1/categories";
 const LISTINGS_PATH = "/api/v1/listings";
 const USERS_ME_PATH = "/api/v1/users/me";
+const USERS_PATH = "/api/v1/users";
 
 export type ListingCondition =
   | "new"
@@ -108,6 +109,17 @@ export type ProfileUpdateField =
 
 export type UpdateMyProfilePayload = Partial<
   Record<ProfileUpdateField, string>
+>;
+
+export type SellerProfileUpdateField =
+  | "businessName"
+  | "businessDescription"
+  | "phone"
+  | "address"
+  | "profileImage";
+
+export type UpdateSellerProfilePayload = Partial<
+  Record<SellerProfileUpdateField, string>
 >;
 
 export interface UpdatedProfileUser {
@@ -356,6 +368,74 @@ export async function updateMyProfile(
   return parsed.data.user;
 }
 
+export async function updateSellerProfile(
+  payload: UpdateSellerProfilePayload,
+  token: string,
+): Promise<UpdatedProfileUser> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${USERS_ME_PATH}/seller-profile`, {
+      method: "PATCH",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new ProfileApiError(
+      "Unable to reach the server. Please check your connection and try again.",
+      0,
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new ProfileApiError(
+        backendMessage || "Your session has expired. Please sign in again.",
+        401,
+      );
+    }
+    if (response.status === 403) {
+      throw new ProfileApiError(
+        backendMessage || "You do not have permission to update this seller profile.",
+        403,
+      );
+    }
+    if (response.status >= 500) {
+      throw new ProfileApiError(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+        response.status,
+      );
+    }
+    throw new ProfileApiError(
+      backendMessage || "Unable to update your seller profile. Please try again.",
+      response.status,
+    );
+  }
+
+  const parsed = body as UpdateMyProfileResponse | null;
+  if (!parsed || parsed.success !== true || !parsed.data?.user) {
+    throw new ProfileApiError(
+      "The server returned an unexpected profile response. Please try again.",
+      response.status,
+    );
+  }
+
+  return parsed.data.user;
+}
+
 // Review types for Customer Testimonials
 // These match the reviews collection schema defined in the database design
 
@@ -380,4 +460,177 @@ export interface PublicReview {
   comment: string;
   createdAt: string;
   isVerifiedPurchase: boolean; // Computed: true when order.status = "delivered"
+}
+
+// Admin Users List types and API
+export interface AdminUserListItem {
+  _id: string;
+  name: string;
+  email: string;
+  role: string;
+  isBanned: boolean;
+  createdAt: string;
+}
+
+export interface AdminUsersListResult {
+  users: AdminUserListItem[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface AdminUsersQueryParams {
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+interface AdminUsersResponse {
+  success: boolean;
+  message?: string;
+  data?: AdminUsersListResult;
+}
+
+export async function getAdminUsersList(
+  params: AdminUsersQueryParams,
+  token: string,
+): Promise<AdminUsersListResult> {
+  const queryParams = new URLSearchParams();
+
+  if (params.search) {
+    queryParams.set("search", params.search);
+  }
+  if (params.page !== undefined) {
+    queryParams.set("page", String(params.page));
+  }
+  if (params.limit !== undefined) {
+    queryParams.set("limit", String(params.limit));
+  }
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${USERS_PATH}?${queryString}`
+    : `${getApiBaseUrl()}${USERS_PATH}`;
+
+  const response = await fetch(requestUrl, {
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+    if (response.status === 403) {
+      throw new Error("You do not have permission to access this resource.");
+    }
+    throw new Error(
+      `Admin users request failed with status ${response.status}`,
+    );
+  }
+
+  const body = (await response.json()) as AdminUsersResponse;
+
+  if (
+    !body.success ||
+    !body.data ||
+    !Array.isArray(body.data.users) ||
+    typeof body.data.total !== "number" ||
+    typeof body.data.page !== "number" ||
+    typeof body.data.totalPages !== "number"
+  ) {
+    throw new Error("Admin users response was not in the expected format");
+  }
+
+  return body.data;
+}
+
+// Admin Sellers List types and API
+export type SellerStatus = "pending" | "approved" | "rejected";
+
+export interface AdminSellerListItem {
+  _id: string;
+  name: string;
+  email: string;
+  sellerStatus: SellerStatus;
+  businessName: string | null;
+  isBanned: boolean;
+  createdAt: string;
+}
+
+export interface AdminSellersListResult {
+  sellers: AdminSellerListItem[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface AdminSellersQueryParams {
+  sellerStatus?: SellerStatus;
+  page?: number;
+  limit?: number;
+}
+
+interface AdminSellersResponse {
+  success: boolean;
+  message?: string;
+  data?: AdminSellersListResult;
+}
+
+export async function getAdminSellersList(
+  params: AdminSellersQueryParams,
+  token: string,
+): Promise<AdminSellersListResult> {
+  const queryParams = new URLSearchParams();
+
+  if (params.sellerStatus) {
+    queryParams.set("sellerStatus", params.sellerStatus);
+  }
+  if (params.page !== undefined) {
+    queryParams.set("page", String(params.page));
+  }
+  if (params.limit !== undefined) {
+    queryParams.set("limit", String(params.limit));
+  }
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${USERS_PATH}/sellers?${queryString}`
+    : `${getApiBaseUrl()}${USERS_PATH}/sellers`;
+
+  const response = await fetch(requestUrl, {
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+    if (response.status === 403) {
+      throw new Error("You do not have permission to access this resource.");
+    }
+    throw new Error(
+      `Admin sellers request failed with status ${response.status}`,
+    );
+  }
+
+  const body = (await response.json()) as AdminSellersResponse;
+
+  if (
+    !body.success ||
+    !body.data ||
+    !Array.isArray(body.data.sellers) ||
+    typeof body.data.total !== "number" ||
+    typeof body.data.page !== "number" ||
+    typeof body.data.totalPages !== "number"
+  ) {
+    throw new Error("Admin sellers response was not in the expected format");
+  }
+
+  return body.data;
 }

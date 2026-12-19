@@ -1,0 +1,143 @@
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  ClockIcon,
+  CheckCircle2Icon,
+  XCircleIcon,
+  ShieldCheckIcon,
+  ShieldOffIcon,
+  BriefcaseIcon,
+} from "lucide-react";
+import type { AdminSellerListItem } from "@/lib/api";
+
+interface AdminSellersTableProps {
+  sellers: AdminSellerListItem[];
+}
+
+function formatDate(isoString: string): string {
+  const date = new Date(isoString);
+  return new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(date);
+}
+
+function getStatusBadge(status: string): React.JSX.Element {
+  if (status === "approved") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700">
+        <CheckCircle2Icon className="h-3 w-3" aria-hidden="true" />
+        Approved
+      </span>
+    );
+  }
+
+  if (status === "pending") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-700">
+        <ClockIcon className="h-3 w-3" aria-hidden="true" />
+        Pending
+      </span>
+    );
+  }
+
+  if (status === "rejected") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-700">
+        <XCircleIcon className="h-3 w-3" aria-hidden="true" />
+        Rejected
+      </span>
+    );
+  }
+
+  return <span className="text-[var(--brand-charcoal)]/60">{status}</span>;
+}
+
+export function AdminSellersTable({
+  sellers,
+}: AdminSellersTableProps): React.JSX.Element {
+  return (
+    <div className="rounded-xl border border-[var(--brand-sage)] bg-white overflow-hidden">
+      <Table>
+        <TableHeader>
+          <TableRow className="bg-[var(--brand-sage)]/30 hover:bg-[var(--brand-sage)]/30">
+            <TableHead className="font-semibold text-[var(--brand-charcoal)]">
+              Seller Name
+            </TableHead>
+            <TableHead className="font-semibold text-[var(--brand-charcoal)]">
+              Email
+            </TableHead>
+            <TableHead className="font-semibold text-[var(--brand-charcoal)]">
+              Business Name
+            </TableHead>
+            <TableHead className="font-semibold text-[var(--brand-charcoal)] text-center">
+              Status
+            </TableHead>
+            <TableHead className="font-semibold text-[var(--brand-charcoal)] text-center">
+              Account
+            </TableHead>
+            <TableHead className="font-semibold text-[var(--brand-charcoal)] text-center">
+              Joined
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {sellers.map((seller) => (
+            <TableRow
+              key={seller._id}
+              className="border-[var(--brand-sage)] hover:bg-[var(--brand-sage)]/10"
+            >
+              <TableCell className="font-medium text-[var(--brand-charcoal)]">
+                {seller.name}
+              </TableCell>
+              <TableCell className="text-[var(--brand-charcoal)]/70">
+                {seller.email}
+              </TableCell>
+              <TableCell className="text-[var(--brand-charcoal)]/80">
+                {seller.businessName ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <BriefcaseIcon
+                      className="h-3.5 w-3.5 text-[var(--brand-pine)]"
+                      aria-hidden="true"
+                    />
+                    {seller.businessName}
+                  </span>
+                ) : (
+                  <span className="italic text-[var(--brand-charcoal)]/40">
+                    Not set
+                  </span>
+                )}
+              </TableCell>
+              <TableCell className="text-center">
+                {getStatusBadge(seller.sellerStatus)}
+              </TableCell>
+              <TableCell className="text-center">
+                {seller.isBanned ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-700">
+                    <ShieldOffIcon className="h-3 w-3" aria-hidden="true" />
+                    Banned
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                    <ShieldCheckIcon className="h-3 w-3" aria-hidden="true" />
+                    Active
+                  </span>
+                )}
+              </TableCell>
+              <TableCell className="text-center text-[var(--brand-charcoal)]/60 text-sm">
+                {formatDate(seller.createdAt)}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
