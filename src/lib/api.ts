@@ -10,6 +10,13 @@ export type ListingCondition =
   | "used"
   | "refurbished";
 
+export type ListingStatus =
+  | "pending"
+  | "approved"
+  | "active"
+  | "rejected"
+  | "sold";
+
 export type ListingSort =
   | "price_asc"
   | "price_desc"
@@ -54,6 +61,12 @@ export interface PublicListingsResult {
   totalPages: number;
 }
 
+export interface MyListingsQueryParams {
+  status?: ListingStatus;
+  page?: number;
+  limit?: number;
+}
+
 export interface ListingsQueryParams {
   search?: string;
   category?: string;
@@ -65,6 +78,18 @@ export interface ListingsQueryParams {
   page?: number;
   limit?: number;
 }
+
+export interface CreateListingPayload {
+  title: string;
+  description: string;
+  images: string[];
+  price: number;
+  categoryId: string;
+  condition: ListingCondition;
+  location: string;
+}
+
+export type UpdateListingPayload = Partial<CreateListingPayload>;
 
 interface ListingsResponse {
   success: boolean;
@@ -78,6 +103,41 @@ interface ListingDetailResponse {
   data?: {
     listing?: PublicListing;
   };
+}
+
+interface ListingMutationResponse {
+  success: boolean;
+  message?: string;
+  data?: { listing?: PublicListing } | PublicListing | null;
+}
+
+function extractListingFromMutation(
+  body: unknown,
+): PublicListing | null {
+  if (typeof body !== "object" || body === null) {
+    return null;
+  }
+
+  const data = (body as { data?: unknown }).data;
+  if (typeof data !== "object" || data === null) {
+    return null;
+  }
+
+  const candidate =
+    "listing" in data
+      ? (data as { listing?: unknown }).listing
+      : data;
+
+  if (typeof candidate !== "object" || candidate === null) {
+    return null;
+  }
+
+  const listing = candidate as Partial<PublicListing>;
+  if (typeof listing._id !== "string" || !Array.isArray(listing.images)) {
+    return null;
+  }
+
+  return listing as PublicListing;
 }
 
 export interface PublicCategory {
@@ -446,6 +506,84 @@ export async function getListings(
   return body.data;
 }
 
+export async function getMyListings(
+  params: MyListingsQueryParams,
+  token: string,
+): Promise<PublicListingsResult> {
+  const queryParams = new URLSearchParams();
+
+  appendParam(queryParams, "status", params.status);
+  appendParam(queryParams, "page", params.page);
+  appendParam(queryParams, "limit", params.limit);
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${LISTINGS_PATH}/my?${queryString}`
+    : `${getApiBaseUrl()}${LISTINGS_PATH}/my`;
+
+  let response: Response;
+  try {
+    response = await fetch(requestUrl, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage || "You do not have permission to access your listings.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `My listings request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as ListingsResponse | null;
+
+  if (
+    !parsed ||
+    !parsed.success ||
+    !parsed.data ||
+    !Array.isArray(parsed.data.listings) ||
+    typeof parsed.data.total !== "number" ||
+    typeof parsed.data.page !== "number" ||
+    typeof parsed.data.totalPages !== "number"
+  ) {
+    throw new Error("My listings response was not in the expected format");
+  }
+
+  return parsed.data;
+}
+
 export async function getListingById(
   listingId: string,
 ): Promise<PublicListing | null> {
@@ -479,6 +617,227 @@ export async function getListingById(
   }
 
   return listing;
+}
+
+export async function createListing(
+  payload: CreateListingPayload,
+  token: string,
+): Promise<PublicListing> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${LISTINGS_PATH}`, {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage || "You do not have permission to create listings.",
+      );
+    }
+    if (response.status === 400) {
+      throw new Error(
+        backendMessage || "Please check the listing details and try again.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Listing creation failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as ListingMutationResponse | null;
+  const listing = extractListingFromMutation(body);
+
+  if (!parsed || parsed.success !== true || !listing) {
+    throw new Error("Listing creation response was not in the expected format");
+  }
+
+  return listing;
+}
+
+export async function updateListing(
+  listingId: string,
+  payload: UpdateListingPayload,
+  token: string,
+): Promise<PublicListing | null> {
+  if (!listingId) {
+    throw new Error("Listing ID is required");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${LISTINGS_PATH}/${encodeURIComponent(listingId)}`,
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage || "You do not have permission to update this listing.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Listing not found.");
+    }
+    if (response.status === 400 || response.status === 409) {
+      throw new Error(
+        backendMessage || "This listing cannot be updated as requested.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage || `Listing update failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as ListingMutationResponse | null;
+  if (!parsed || parsed.success !== true) {
+    throw new Error("Listing update response was not in the expected format");
+  }
+
+  return extractListingFromMutation(body);
+}
+
+export async function deleteListing(
+  listingId: string,
+  token: string,
+): Promise<void> {
+  if (!listingId) {
+    throw new Error("Listing ID is required");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${LISTINGS_PATH}/${encodeURIComponent(listingId)}`,
+      {
+        method: "DELETE",
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage || "You do not have permission to delete this listing.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Listing not found.");
+    }
+    if (response.status === 400 || response.status === 409) {
+      throw new Error(
+        backendMessage || "This listing cannot be deleted.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage || `Listing deletion failed with status ${response.status}`,
+    );
+  }
+
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "success" in body &&
+    (body as { success?: unknown }).success === false
+  ) {
+    throw new Error(
+      backendMessage || "Listing deletion was not completed. Please try again.",
+    );
+  }
 }
 
 export async function updateMyProfile(
