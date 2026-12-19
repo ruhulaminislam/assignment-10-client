@@ -67,6 +67,15 @@ export interface MyListingsQueryParams {
   limit?: number;
 }
 
+export interface AdminListingsQueryParams {
+  search?: string;
+  status?: ListingStatus;
+  category?: string;
+  sort?: ListingSort;
+  page?: number;
+  limit?: number;
+}
+
 export interface ListingsQueryParams {
   search?: string;
   category?: string;
@@ -584,6 +593,87 @@ export async function getMyListings(
   return parsed.data;
 }
 
+export async function getAdminListings(
+  params: AdminListingsQueryParams,
+  token: string,
+): Promise<PublicListingsResult> {
+  const queryParams = new URLSearchParams();
+
+  appendParam(queryParams, "search", params.search);
+  appendParam(queryParams, "status", params.status);
+  appendParam(queryParams, "category", params.category);
+  appendParam(queryParams, "sort", params.sort);
+  appendParam(queryParams, "page", params.page);
+  appendParam(queryParams, "limit", params.limit);
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${LISTINGS_PATH}/admin?${queryString}`
+    : `${getApiBaseUrl()}${LISTINGS_PATH}/admin`;
+
+  let response: Response;
+  try {
+    response = await fetch(requestUrl, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage || "You do not have permission to access admin listings.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Admin listings request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as ListingsResponse | null;
+
+  if (
+    !parsed ||
+    !parsed.success ||
+    !parsed.data ||
+    !Array.isArray(parsed.data.listings) ||
+    typeof parsed.data.total !== "number" ||
+    typeof parsed.data.page !== "number" ||
+    typeof parsed.data.totalPages !== "number"
+  ) {
+    throw new Error("Admin listings response was not in the expected format");
+  }
+
+  return parsed.data;
+}
+
 export async function getListingById(
   listingId: string,
 ): Promise<PublicListing | null> {
@@ -761,6 +851,168 @@ export async function updateListing(
   }
 
   return extractListingFromMutation(body);
+}
+
+export async function updateAdminListingStatus(
+  listingId: string,
+  status: ListingStatus,
+  token: string,
+): Promise<PublicListing> {
+  if (!listingId) {
+    throw new Error("Listing ID is required");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${LISTINGS_PATH}/${encodeURIComponent(listingId)}/status`,
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status }),
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to update this listing's status.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Listing not found.");
+    }
+    if (response.status === 400 || response.status === 409) {
+      throw new Error(
+        backendMessage || "This listing status transition is not allowed.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Listing status update failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as ListingMutationResponse | null;
+  const updatedListing = extractListingFromMutation(body);
+  if (!parsed || parsed.success !== true || !updatedListing) {
+    throw new Error(
+      "Listing status update response was not in the expected format",
+    );
+  }
+
+  return updatedListing;
+}
+
+export async function toggleAdminListingFeature(
+  listingId: string,
+  isFeatured: boolean,
+  token: string,
+): Promise<PublicListing> {
+  if (!listingId) {
+    throw new Error("Listing ID is required");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${LISTINGS_PATH}/${encodeURIComponent(listingId)}/feature`,
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ isFeatured }),
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to update this listing's featured status.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Listing not found.");
+    }
+    if (response.status === 400 || response.status === 409) {
+      throw new Error(
+        backendMessage || "This listing's featured status cannot be updated.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Listing feature update failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as ListingMutationResponse | null;
+  const updatedListing = extractListingFromMutation(body);
+  if (!parsed || parsed.success !== true || !updatedListing) {
+    throw new Error(
+      "Listing feature update response was not in the expected format",
+    );
+  }
+
+  return updatedListing;
 }
 
 export async function deleteListing(
