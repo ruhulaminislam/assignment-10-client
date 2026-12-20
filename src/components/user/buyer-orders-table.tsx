@@ -25,6 +25,7 @@ import type {
 
 interface BuyerOrdersTableProps {
   orders: OrderListItem[];
+  detailHrefBase?: string;
 }
 
 const SKELETON_ROWS = 6;
@@ -129,6 +130,7 @@ function getPaymentStatusBadge(
 
 export function BuyerOrdersTable({
   orders,
+  detailHrefBase = "/dashboard/user/orders",
 }: BuyerOrdersTableProps): React.JSX.Element {
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--brand-sage)] bg-white shadow-sm">
@@ -185,7 +187,7 @@ export function BuyerOrdersTable({
               </TableCell>
               <TableCell className="whitespace-nowrap px-4 py-3.5 text-right align-top">
                 <Link
-                  href={`/dashboard/user/orders/${encodeURIComponent(order._id)}`}
+                  href={`${detailHrefBase}/${encodeURIComponent(order._id)}`}
                   aria-label={`View details for order ${order._id}`}
                   className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[var(--brand-sage)] bg-white px-2.5 text-xs font-medium text-[var(--brand-charcoal)] transition-colors duration-150 hover:border-[var(--brand-pine)]/40 hover:bg-[var(--brand-sage)]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2"
                 >

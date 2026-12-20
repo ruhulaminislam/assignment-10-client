@@ -4,6 +4,7 @@ import { ChevronRightIcon } from "lucide-react";
 import { ListingGallery } from "@/components/listing-details/listing-gallery";
 import { ListingInfo } from "@/components/listing-details/listing-info";
 import { SellerInfo } from "@/components/listing-details/seller-info";
+import { SellerReviews } from "@/components/listing-details/seller-reviews";
 import { getListingById } from "@/lib/api";
 
 export const metadata = {
@@ -103,6 +104,14 @@ export default async function ListingDetailsPage({
             <SellerInfo
               key={listing.seller?._id ?? "seller-unavailable"}
               seller={listing.seller}
+            />
+          </div>
+
+          {/* Seller Reviews */}
+          <div className="lg:col-span-12 lg:row-start-3">
+            <SellerReviews
+              key={listing.seller?._id ?? "seller-unavailable"}
+              sellerId={listing.seller?._id ?? null}
             />
           </div>
         </div>

@@ -9,7 +9,12 @@ import {
 import { AdminUsersTable } from "./admin-users-table";
 import { AdminUsersSearch } from "./admin-users-search";
 import { AdminUsersPagination } from "./admin-users-pagination";
-import type { AdminUsersListResult } from "@/lib/api";
+import { BanUserDialog } from "./ban-user-dialog";
+import { PromoteSellerDialog } from "./promote-seller-dialog";
+import type {
+  AdminUserListItem,
+  AdminUsersListResult,
+} from "@/lib/api";
 
 interface AdminUsersContentProps {
   searchParams: {
@@ -43,6 +48,14 @@ export function AdminUsersContent({
   const [result, setResult] = useState<AdminUsersListResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [banTarget, setBanTarget] = useState<AdminUserListItem | null>(null);
+  const [isBanDialogOpen, setIsBanDialogOpen] = useState(false);
+  const [banDialogKey, setBanDialogKey] = useState(0);
+  const [promoteTarget, setPromoteTarget] =
+    useState<AdminUserListItem | null>(null);
+  const [isPromoteDialogOpen, setIsPromoteDialogOpen] = useState(false);
+  const [promoteDialogKey, setPromoteDialogKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,7 +101,23 @@ export function AdminUsersContent({
     return () => {
       cancelled = true;
     };
-  }, [searchParams.search, searchParams.page]);
+  }, [searchParams.search, searchParams.page, refreshKey]);
+
+  const handleBanUser = (user: AdminUserListItem) => {
+    setBanTarget(user);
+    setBanDialogKey((current) => current + 1);
+    setIsBanDialogOpen(true);
+  };
+
+  const handlePromoteUser = (user: AdminUserListItem) => {
+    setPromoteTarget(user);
+    setPromoteDialogKey((current) => current + 1);
+    setIsPromoteDialogOpen(true);
+  };
+
+  const handleActionSuccess = () => {
+    setRefreshKey((current) => current + 1);
+  };
 
   if (isLoading) {
     return (
@@ -146,7 +175,11 @@ export function AdminUsersContent({
         </div>
       ) : (
         <>
-          <AdminUsersTable users={result.users} />
+          <AdminUsersTable
+            users={result.users}
+            onBanUser={handleBanUser}
+            onPromoteUser={handlePromoteUser}
+          />
 
           {/* Pagination */}
           {result.totalPages > 1 && (
@@ -158,6 +191,24 @@ export function AdminUsersContent({
           )}
         </>
       )}
+
+      {/* Ban/Unban Dialog */}
+      <BanUserDialog
+        key={banDialogKey}
+        open={isBanDialogOpen}
+        onOpenChange={setIsBanDialogOpen}
+        onSuccess={handleActionSuccess}
+        user={banTarget}
+      />
+
+      {/* Promote to Seller Dialog */}
+      <PromoteSellerDialog
+        key={promoteDialogKey}
+        open={isPromoteDialogOpen}
+        onOpenChange={setIsPromoteDialogOpen}
+        onSuccess={handleActionSuccess}
+        user={promoteTarget}
+      />
     </div>
   );
 }

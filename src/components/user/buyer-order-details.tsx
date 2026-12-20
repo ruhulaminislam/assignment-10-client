@@ -17,6 +17,7 @@ import {
   PackageIcon,
   ReceiptTextIcon,
   RotateCcwIcon,
+  StarIcon,
   StoreIcon,
   TagIcon,
   TruckIcon,
@@ -38,6 +39,8 @@ interface BuyerOrderDetailsProps {
   order: OrderDetail;
   isMarkingDelivered: boolean;
   onMarkAsDelivered: (order: OrderDetail) => void;
+  hasReviewed: boolean;
+  onLeaveReview: (order: OrderDetail) => void;
 }
 
 const CARD_CLASS_NAME =
@@ -498,10 +501,14 @@ function OrderSummaryCard({
   order,
   isMarkingDelivered,
   onMarkAsDelivered,
+  hasReviewed,
+  onLeaveReview,
 }: {
   order: OrderDetail;
   isMarkingDelivered: boolean;
   onMarkAsDelivered: (order: OrderDetail) => void;
+  hasReviewed: boolean;
+  onLeaveReview: (order: OrderDetail) => void;
 }): React.JSX.Element {
   return (
     <section
@@ -572,6 +579,29 @@ function OrderSummaryCard({
               </>
             )}
           </Button>
+        </div>
+      ) : null}
+
+      {order.status === "delivered" ? (
+        <div className="mt-5 border-t border-[var(--brand-sage)]/70 pt-4">
+          {hasReviewed ? (
+            <div className="flex items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+              <CheckCircle2Icon
+                className="h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
+              Review submitted for this order
+            </div>
+          ) : (
+            <Button
+              type="button"
+              onClick={() => onLeaveReview(order)}
+              className="h-11 w-full rounded-lg bg-[var(--brand-pine)] px-4 text-sm font-semibold text-[var(--brand-ivory)] shadow-sm transition-all duration-150 hover:bg-[var(--brand-pine)]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2 active:scale-[0.99]"
+            >
+              <StarIcon className="h-4 w-4" aria-hidden="true" />
+              Leave a Review
+            </Button>
+          )}
         </div>
       ) : null}
     </section>
@@ -783,6 +813,8 @@ export function BuyerOrderDetails({
   order,
   isMarkingDelivered,
   onMarkAsDelivered,
+  hasReviewed,
+  onLeaveReview,
 }: BuyerOrderDetailsProps): React.JSX.Element {
   return (
     <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-6">
@@ -804,6 +836,8 @@ export function BuyerOrderDetails({
             order={order}
             isMarkingDelivered={isMarkingDelivered}
             onMarkAsDelivered={onMarkAsDelivered}
+            hasReviewed={hasReviewed}
+            onLeaveReview={onLeaveReview}
           />
         </div>
         <div className="order-4">

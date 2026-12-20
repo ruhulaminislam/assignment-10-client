@@ -24,6 +24,7 @@ interface BuyerOrdersContentProps {
   searchParams: {
     page?: string;
   };
+  basePath?: string;
 }
 
 const ORDERS_PAGE_SIZE = 10;
@@ -43,6 +44,7 @@ function buildQueryParams(params: { page?: string }): MyOrdersQueryParams {
 
 export function BuyerOrdersContent({
   searchParams,
+  basePath = "/dashboard/user/orders",
 }: BuyerOrdersContentProps): React.JSX.Element {
   const [result, setResult] = useState<OrdersListResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -171,7 +173,7 @@ export function BuyerOrdersContent({
               continue viewing your orders.
             </p>
             <Link
-              href="/dashboard/user/orders"
+              href={basePath}
               className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-[var(--brand-pine)] px-4 text-sm font-semibold text-[var(--brand-ivory)] transition-colors hover:bg-[var(--brand-pine)]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2"
             >
               Go to First Page
@@ -220,12 +222,13 @@ export function BuyerOrdersContent({
           </p>
         </div>
 
-        <BuyerOrdersTable orders={result.orders} />
+        <BuyerOrdersTable orders={result.orders} detailHrefBase={basePath} />
 
         {result.totalPages > 1 && (
           <BuyerOrdersPagination
             currentPage={result.page}
             totalPages={result.totalPages}
+            basePath={basePath}
           />
         )}
       </>

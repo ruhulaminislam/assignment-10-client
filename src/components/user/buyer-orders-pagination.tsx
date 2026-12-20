@@ -7,12 +7,11 @@ import { cn } from "@/lib/utils";
 interface BuyerOrdersPaginationProps {
   currentPage: number;
   totalPages: number;
+  basePath?: string;
 }
 
-function buildHref(page: number): string {
-  return page > 1
-    ? `/dashboard/user/orders?page=${page}`
-    : "/dashboard/user/orders";
+function buildHref(page: number, basePath: string): string {
+  return page > 1 ? `${basePath}?page=${page}` : basePath;
 }
 
 const baseButtonClass =
@@ -30,6 +29,7 @@ const activeButtonClass =
 export function BuyerOrdersPagination({
   currentPage,
   totalPages,
+  basePath = "/dashboard/user/orders",
 }: BuyerOrdersPaginationProps): React.JSX.Element {
   const hasPrevious = currentPage > 1;
   const hasNext = currentPage < totalPages;
@@ -75,7 +75,7 @@ export function BuyerOrdersPagination({
     <nav className="flex items-center justify-center gap-1" aria-label="Pagination">
       {hasPrevious ? (
         <Link
-          href={buildHref(currentPage - 1)}
+          href={buildHref(currentPage - 1, basePath)}
           className={cn(baseButtonClass, enabledButtonClass)}
           aria-label="Go to previous page"
         >
@@ -112,7 +112,7 @@ export function BuyerOrdersPagination({
         ) : (
           <Link
             key={pageNum}
-            href={buildHref(pageNum)}
+            href={buildHref(pageNum, basePath)}
             className={cn(baseButtonClass, enabledButtonClass)}
             aria-label={`Go to page ${pageNum}`}
           >
@@ -123,7 +123,7 @@ export function BuyerOrdersPagination({
 
       {hasNext ? (
         <Link
-          href={buildHref(currentPage + 1)}
+          href={buildHref(currentPage + 1, basePath)}
           className={cn(baseButtonClass, enabledButtonClass)}
           aria-label="Go to next page"
         >

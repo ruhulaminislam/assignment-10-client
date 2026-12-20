@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import {
+  getMyReviews,
   getOrderById,
   markOrderAsDelivered,
   type OrderDetail,
@@ -19,13 +20,18 @@ import {
   BuyerOrderDetails,
   BuyerOrderDetailsSkeleton,
 } from "./buyer-order-details";
+import { ReviewOrderDialog } from "./review-order-dialog";
 
 interface BuyerOrderDetailsContentProps {
   orderId: string;
+  backHref?: string;
+  backLabel?: string;
 }
 
 export function BuyerOrderDetailsContent({
   orderId,
+  backHref = "/dashboard/user/orders",
+  backLabel = "Back to My Orders",
 }: BuyerOrderDetailsContentProps): React.JSX.Element {
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [isNotFound, setIsNotFound] = useState(false);
@@ -33,6 +39,8 @@ export function BuyerOrderDetailsContent({
   const [isLoading, setIsLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [isMarkingDelivered, setIsMarkingDelivered] = useState(false);
+  const [hasReviewed, setHasReviewed] = useState(false);
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,6 +49,7 @@ export function BuyerOrderDetailsContent({
       setIsLoading(true);
       setError(null);
       setIsNotFound(false);
+      setHasReviewed(false);
 
       try {
         const tokenResponse = (await authClient.$fetch("/token", {
@@ -57,12 +66,26 @@ export function BuyerOrderDetailsContent({
 
         const data = await getOrderById(orderId, tokenValue);
 
+        let hasExistingReview = false;
+        if (data && data.status === "delivered") {
+          try {
+            const myReviews = await getMyReviews(tokenValue);
+            hasExistingReview = myReviews.some(
+              (review) => review.orderId === data._id,
+            );
+          } catch {
+            hasExistingReview = false;
+          }
+        }
+
         if (!cancelled) {
           if (!data) {
             setOrder(null);
             setIsNotFound(true);
+            setHasReviewed(false);
           } else {
             setOrder(data);
+            setHasReviewed(hasExistingReview);
           }
           setIsLoading(false);
         }
@@ -88,6 +111,10 @@ export function BuyerOrderDetailsContent({
 
   const handleRetry = () => {
     setReloadKey((current) => current + 1);
+  };
+
+  const handleReviewSubmitted = () => {
+    setHasReviewed(true);
   };
 
   const handleMarkAsDelivered = async (order: OrderDetail): Promise<void> => {
@@ -151,10 +178,10 @@ export function BuyerOrderDetailsContent({
           or the link may be incorrect.
         </p>
         <Link
-          href="/dashboard/user/orders"
+          href={backHref}
           className="mt-5 inline-flex h-11 items-center justify-center rounded-lg bg-[var(--brand-pine)] px-4 text-sm font-semibold text-[var(--brand-ivory)] transition-all duration-150 hover:bg-[var(--brand-pine)]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2 active:scale-[0.99]"
         >
-          Back to My Orders
+          {backLabel}
         </Link>
       </div>
     );
@@ -204,10 +231,22 @@ export function BuyerOrderDetailsContent({
   }
 
   return (
-    <BuyerOrderDetails
-      order={order}
-      isMarkingDelivered={isMarkingDelivered}
-      onMarkAsDelivered={handleMarkAsDelivered}
-    />
+    <>
+      <BuyerOrderDetails
+        order={order}
+        isMarkingDelivered={isMarkingDelivered}
+        onMarkAsDelivered={handleMarkAsDelivered}
+        hasReviewed={hasReviewed}
+        onLeaveReview={() => setIsReviewDialogOpen(true)}
+      />
+      <ReviewOrderDialog
+        key={order._id}
+        open={isReviewDialogOpen}
+        onOpenChange={setIsReviewDialogOpen}
+        order={order}
+        onSuccess={handleReviewSubmitted}
+        onAlreadyReviewed={handleReviewSubmitted}
+      />
+    </>
   );
 }

@@ -5,6 +5,7 @@ const USERS_PATH = "/api/v1/users";
 const SELLER_APPLICATIONS_PATH = "/api/v1/seller-applications";
 const ORDERS_PATH = "/api/v1/orders";
 const PAYMENTS_PATH = "/api/v1/payments";
+const REVIEWS_PATH = "/api/v1/reviews";
 
 export type ListingCondition =
   | "new"
@@ -1339,6 +1340,180 @@ export async function getAdminUsersList(
   }
 
   return body.data;
+}
+
+// Admin User Detail types and APIs
+export interface AdminUserRecentOrder {
+  _id: string;
+  listingId: { _id: string; title: string } | null;
+  amount: number;
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
+  createdAt: string;
+}
+
+export interface AdminUserOrdersSummary {
+  totalOrders: number;
+  totalSpent: number;
+  recentOrders: AdminUserRecentOrder[];
+}
+
+export interface AdminUserDetail {
+  user: UpdatedProfileUser;
+  ordersSummary: AdminUserOrdersSummary;
+}
+
+interface AdminUserDetailResponse {
+  success: boolean;
+  message?: string;
+  data?: AdminUserDetail;
+}
+
+export async function getAdminUserById(
+  userId: string,
+  token: string,
+): Promise<AdminUserDetail> {
+  const response = await fetch(
+    `${getApiBaseUrl()}${USERS_PATH}/${encodeURIComponent(userId)}`,
+    {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+    if (response.status === 403) {
+      throw new Error("You do not have permission to access this resource.");
+    }
+    if (response.status === 404) {
+      throw new Error("User not found.");
+    }
+    throw new Error(
+      `Admin user request failed with status ${response.status}`,
+    );
+  }
+
+  const body = (await response.json()) as AdminUserDetailResponse;
+
+  if (!body.success || !body.data?.user || !body.data.ordersSummary) {
+    throw new Error("Admin user response was not in the expected format");
+  }
+
+  return body.data;
+}
+
+interface AdminUserActionResponse {
+  success?: boolean;
+  message?: string;
+  data?: {
+    user?: UpdatedProfileUser;
+  };
+}
+
+async function patchAdminUserAction(
+  userId: string,
+  action: "ban" | "promote",
+  payload: Record<string, unknown> | null,
+  token: string,
+  fallbackMessage: string,
+): Promise<UpdatedProfileUser> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${USERS_PATH}/${encodeURIComponent(userId)}/${action}`,
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: payload ? JSON.stringify(payload) : undefined,
+      },
+    );
+  } catch {
+    throw new ProfileApiError(
+      "Unable to reach the server. Please check your connection and try again.",
+      0,
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new ProfileApiError(
+        backendMessage || "Your session has expired. Please sign in again.",
+        401,
+      );
+    }
+    if (response.status === 403) {
+      throw new ProfileApiError(
+        backendMessage || "You do not have permission to perform this action.",
+        403,
+      );
+    }
+    if (response.status >= 500) {
+      throw new ProfileApiError(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+        response.status,
+      );
+    }
+    throw new ProfileApiError(
+      backendMessage || fallbackMessage,
+      response.status,
+    );
+  }
+
+  const parsed = body as AdminUserActionResponse | null;
+  if (!parsed || parsed.success !== true || !parsed.data?.user) {
+    throw new ProfileApiError(
+      "The server returned an unexpected response. Please try again.",
+      response.status,
+    );
+  }
+
+  return parsed.data.user;
+}
+
+export async function updateUserBanStatus(
+  userId: string,
+  isBanned: boolean,
+  token: string,
+): Promise<UpdatedProfileUser> {
+  return patchAdminUserAction(
+    userId,
+    "ban",
+    { isBanned },
+    token,
+    "Unable to update the user's ban status. Please try again.",
+  );
+}
+
+export async function promoteUserToSeller(
+  userId: string,
+  token: string,
+): Promise<UpdatedProfileUser> {
+  return patchAdminUserAction(
+    userId,
+    "promote",
+    null,
+    token,
+    "Unable to promote this user to seller. Please try again.",
+  );
 }
 
 // Admin Sellers List types and API
@@ -2896,4 +3071,442 @@ export async function getOrderById(
   }
 
   return parsed.data;
+}
+
+export interface CreateReviewPayload {
+  orderId: string;
+  rating: number;
+  comment: string;
+}
+
+export interface ReviewRecord {
+  _id: string;
+  orderId: string;
+  reviewerId: string;
+  sellerId: string;
+  listingId: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export class ReviewApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ReviewApiError";
+    this.status = status;
+  }
+}
+
+interface CreateReviewResponse {
+  success: boolean;
+  message?: string;
+  data?: ReviewRecord;
+}
+
+interface MyReviewsResponse {
+  success: boolean;
+  message?: string;
+  data?: ReviewRecord[];
+}
+
+export async function submitReview(
+  payload: CreateReviewPayload,
+  token: string,
+): Promise<ReviewRecord> {
+  const orderId = payload.orderId.trim();
+  const comment = payload.comment.trim();
+
+  if (!orderId) {
+    throw new Error("Order ID is required");
+  }
+  if (
+    !Number.isInteger(payload.rating) ||
+    payload.rating < 1 ||
+    payload.rating > 5
+  ) {
+    throw new Error("Rating must be an integer between 1 and 5");
+  }
+  if (!comment) {
+    throw new Error("Comment is required");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${REVIEWS_PATH}`, {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        orderId,
+        rating: payload.rating,
+        comment,
+      }),
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You can only submit a review for your own delivered orders.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Order not found.");
+    }
+    if (response.status === 400) {
+      throw new Error(
+        backendMessage ||
+          "Unable to submit your review. Please check your input and try again.",
+      );
+    }
+    if (response.status === 409) {
+      throw new ReviewApiError(
+        backendMessage ||
+          "You have already submitted a review for this order.",
+        response.status,
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Review submission failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as CreateReviewResponse | null;
+  if (
+    !parsed ||
+    !parsed.success ||
+    !parsed.data ||
+    typeof parsed.data._id !== "string"
+  ) {
+    throw new Error(
+      "Review submission response was not in the expected format",
+    );
+  }
+
+  return parsed.data;
+}
+
+export async function getMyReviews(token: string): Promise<ReviewRecord[]> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${REVIEWS_PATH}/my`, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Reviews request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as MyReviewsResponse | null;
+  if (!parsed || !parsed.success || !Array.isArray(parsed.data)) {
+    throw new Error("Reviews response was not in the expected format");
+  }
+
+  return parsed.data;
+}
+
+interface SellerReviewsResponse {
+  success: boolean;
+  message?: string;
+  data?: ReviewRecord[];
+}
+
+export async function getSellerReviews(
+  sellerId: string,
+): Promise<ReviewRecord[]> {
+  const trimmedSellerId = sellerId.trim();
+  if (!trimmedSellerId) {
+    throw new Error("Seller ID is required");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${REVIEWS_PATH}/seller/${encodeURIComponent(trimmedSellerId)}`,
+      {
+        cache: "no-store",
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 400) {
+      throw new Error(backendMessage || "Seller ID is invalid.");
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Seller reviews request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as SellerReviewsResponse | null;
+  if (!parsed || !parsed.success || !Array.isArray(parsed.data)) {
+    throw new Error("Seller reviews response was not in the expected format");
+  }
+
+  return parsed.data;
+}
+
+export interface AdminReviewsQueryParams {
+  page?: number;
+  limit?: number;
+}
+
+export interface AdminReviewsListResult {
+  reviews: ReviewRecord[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+interface AdminReviewsResponse {
+  success: boolean;
+  message?: string;
+  data?: {
+    reviews?: ReviewRecord[];
+    total?: number;
+    page?: number;
+    totalPages?: number;
+  };
+}
+
+export async function getAdminReviews(
+  params: AdminReviewsQueryParams,
+  token: string,
+): Promise<AdminReviewsListResult> {
+  const queryParams = new URLSearchParams();
+
+  appendParam(queryParams, "page", params.page);
+  appendParam(queryParams, "limit", params.limit);
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${REVIEWS_PATH}?${queryString}`
+    : `${getApiBaseUrl()}${REVIEWS_PATH}`;
+
+  let response: Response;
+  try {
+    response = await fetch(requestUrl, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to view platform reviews.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Reviews request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as AdminReviewsResponse | null;
+
+  if (
+    !parsed ||
+    !parsed.success ||
+    !parsed.data ||
+    !Array.isArray(parsed.data.reviews) ||
+    typeof parsed.data.total !== "number" ||
+    typeof parsed.data.page !== "number" ||
+    typeof parsed.data.totalPages !== "number"
+  ) {
+    throw new Error("Reviews response was not in the expected format");
+  }
+
+  return {
+    reviews: parsed.data.reviews,
+    total: parsed.data.total,
+    page: parsed.data.page,
+    totalPages: parsed.data.totalPages,
+  };
+}
+
+export async function deleteReview(
+  reviewId: string,
+  token: string,
+): Promise<void> {
+  if (!reviewId) {
+    throw new Error("Review ID is required");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${REVIEWS_PATH}/${encodeURIComponent(reviewId)}`,
+      {
+        method: "DELETE",
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to delete this review.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Review not found.");
+    }
+    if (response.status === 400) {
+      throw new Error(backendMessage || "This review cannot be deleted.");
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage || `Review deletion failed with status ${response.status}`,
+    );
+  }
+
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "success" in body &&
+    (body as { success?: unknown }).success === false
+  ) {
+    throw new Error(
+      backendMessage || "Review deletion was not completed. Please try again.",
+    );
+  }
 }
