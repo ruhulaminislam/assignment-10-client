@@ -3,6 +3,8 @@ const LISTINGS_PATH = "/api/v1/listings";
 const USERS_ME_PATH = "/api/v1/users/me";
 const USERS_PATH = "/api/v1/users";
 const SELLER_APPLICATIONS_PATH = "/api/v1/seller-applications";
+const ORDERS_PATH = "/api/v1/orders";
+const PAYMENTS_PATH = "/api/v1/payments";
 
 export type ListingCondition =
   | "new"
@@ -1846,6 +1848,223 @@ export async function reviewSellerApplication(
     throw new ProfileApiError(
       "The server returned an unexpected seller application response. Please try again.",
       response.status,
+    );
+  }
+
+  return parsed.data;
+}
+
+export interface CheckoutShippingAddress {
+  line1: string;
+  city: string;
+  country: string;
+}
+
+export interface CreateOrderPayload {
+  listingId: string;
+  shippingAddress: CheckoutShippingAddress;
+}
+
+export interface OrderRecord {
+  _id: string;
+  buyerId: string;
+  sellerId: string;
+  listingId: string;
+  amount: number;
+  status: string;
+  paymentStatus: string;
+  shippingAddress: CheckoutShippingAddress;
+  createdAt: string;
+}
+
+interface CreateOrderResponse {
+  success: boolean;
+  message?: string;
+  data?: OrderRecord;
+}
+
+export interface CreateCheckoutSessionPayload {
+  orderId: string;
+}
+
+export interface CreateCheckoutSessionResult {
+  checkoutUrl: string;
+  sessionId: string;
+}
+
+interface CreateCheckoutSessionResponse {
+  success: boolean;
+  message?: string;
+  data?: CreateCheckoutSessionResult;
+}
+
+export interface CheckoutSessionStatus {
+  sessionId: string;
+  status: string | null;
+  paymentStatus: string;
+  customerEmail: string | null;
+  amountTotal: number | null;
+  currency: string | null;
+  listingId: string | null;
+  listingTitle: string | null;
+}
+
+interface CheckoutSessionStatusResponse {
+  success: boolean;
+  message?: string;
+  data?: CheckoutSessionStatus;
+}
+
+export async function createOrder(
+  payload: CreateOrderPayload,
+  token: string,
+): Promise<OrderRecord> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${ORDERS_PATH}`, {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server to create your order. Please try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    throw new Error(
+      backendMessage || `Unable to create order (status ${response.status}).`,
+    );
+  }
+
+  const parsed = body as CreateOrderResponse | null;
+  if (!parsed || parsed.success !== true || !parsed.data?._id) {
+    throw new Error("The server returned an unexpected order response.");
+  }
+
+  return parsed.data;
+}
+
+export async function createCheckoutSession(
+  payload: CreateCheckoutSessionPayload,
+  token: string,
+): Promise<CreateCheckoutSessionResult> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${PAYMENTS_PATH}/create-checkout-session`,
+      {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the payment server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Unable to start Stripe checkout (status ${response.status}).`,
+    );
+  }
+
+  const parsed = body as CreateCheckoutSessionResponse | null;
+  if (
+    !parsed ||
+    parsed.success !== true ||
+    !parsed.data?.checkoutUrl ||
+    !parsed.data?.sessionId
+  ) {
+    throw new Error(
+      "The server returned an unexpected checkout session response.",
+    );
+  }
+
+  return parsed.data;
+}
+
+export async function getCheckoutSessionStatus(
+  sessionId: string,
+  token: string,
+): Promise<CheckoutSessionStatus> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${PAYMENTS_PATH}/checkout-session/${encodeURIComponent(sessionId)}`,
+      {
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to verify your payment session. Please try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    throw new Error(
+      backendMessage ||
+        `Unable to verify checkout session (status ${response.status}).`,
+    );
+  }
+
+  const parsed = body as CheckoutSessionStatusResponse | null;
+  if (!parsed || parsed.success !== true || !parsed.data?.sessionId) {
+    throw new Error(
+      "The server returned an unexpected checkout session status.",
     );
   }
 

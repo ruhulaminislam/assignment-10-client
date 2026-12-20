@@ -136,7 +136,10 @@ export function ListingInfo({ listing }: ListingInfoProps): React.JSX.Element {
       </div>
 
       <div className="mt-6 border-t border-[var(--brand-sage)] pt-6">
-        <ListingActions />
+        <ListingActions
+          listingId={listing._id}
+          sellerId={listing.seller?._id ?? null}
+        />
       </div>
     </section>
   );
