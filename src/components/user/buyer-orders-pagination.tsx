@@ -1,0 +1,143 @@
+"use client";
+
+import Link from "next/link";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface BuyerOrdersPaginationProps {
+  currentPage: number;
+  totalPages: number;
+}
+
+function buildHref(page: number): string {
+  return page > 1
+    ? `/dashboard/user/orders?page=${page}`
+    : "/dashboard/user/orders";
+}
+
+const baseButtonClass =
+  "inline-flex h-9 w-9 items-center justify-center rounded-lg border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2";
+
+const enabledButtonClass =
+  "border-[var(--brand-sage)] bg-white text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)]/30";
+
+const disabledButtonClass =
+  "border-[var(--brand-sage)] bg-white/50 text-[var(--brand-charcoal)]/40 cursor-not-allowed";
+
+const activeButtonClass =
+  "border-[var(--brand-pine)] bg-[var(--brand-pine)] text-[var(--brand-ivory)]";
+
+export function BuyerOrdersPagination({
+  currentPage,
+  totalPages,
+}: BuyerOrdersPaginationProps): React.JSX.Element {
+  const hasPrevious = currentPage > 1;
+  const hasNext = currentPage < totalPages;
+
+  const getPageNumbers = (): (number | "ellipsis")[] => {
+    const pages: (number | "ellipsis")[] = [];
+
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i);
+      }
+      return pages;
+    }
+
+    pages.push(1);
+
+    if (currentPage <= 3) {
+      for (let i = 2; i <= 4; i++) {
+        pages.push(i);
+      }
+      pages.push("ellipsis");
+      pages.push(totalPages);
+    } else if (currentPage >= totalPages - 2) {
+      pages.push("ellipsis");
+      for (let i = totalPages - 3; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      pages.push("ellipsis");
+      for (let i = currentPage - 1; i <= currentPage + 1; i++) {
+        pages.push(i);
+      }
+      pages.push("ellipsis");
+      pages.push(totalPages);
+    }
+
+    return pages;
+  };
+
+  const pageNumbers = getPageNumbers();
+
+  return (
+    <nav className="flex items-center justify-center gap-1" aria-label="Pagination">
+      {hasPrevious ? (
+        <Link
+          href={buildHref(currentPage - 1)}
+          className={cn(baseButtonClass, enabledButtonClass)}
+          aria-label="Go to previous page"
+        >
+          <ChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      ) : (
+        <span
+          className={cn(baseButtonClass, disabledButtonClass)}
+          aria-label="Previous page (disabled)"
+          aria-disabled="true"
+        >
+          <ChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
+        </span>
+      )}
+
+      {pageNumbers.map((pageNum, idx) =>
+        pageNum === "ellipsis" ? (
+          <span
+            key={`ellipsis-${idx}`}
+            className="flex h-9 w-9 items-center justify-center text-[var(--brand-charcoal)]/40"
+            aria-hidden="true"
+          >
+            …
+          </span>
+        ) : pageNum === currentPage ? (
+          <span
+            key={pageNum}
+            className={cn(baseButtonClass, activeButtonClass)}
+            aria-label={`Page ${pageNum} (current)`}
+            aria-current="page"
+          >
+            {pageNum}
+          </span>
+        ) : (
+          <Link
+            key={pageNum}
+            href={buildHref(pageNum)}
+            className={cn(baseButtonClass, enabledButtonClass)}
+            aria-label={`Go to page ${pageNum}`}
+          >
+            {pageNum}
+          </Link>
+        ),
+      )}
+
+      {hasNext ? (
+        <Link
+          href={buildHref(currentPage + 1)}
+          className={cn(baseButtonClass, enabledButtonClass)}
+          aria-label="Go to next page"
+        >
+          <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      ) : (
+        <span
+          className={cn(baseButtonClass, disabledButtonClass)}
+          aria-label="Next page (disabled)"
+          aria-disabled="true"
+        >
+          <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
+        </span>
+      )}
+    </nav>
+  );
+}

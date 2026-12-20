@@ -1877,6 +1877,211 @@ export interface OrderRecord {
   createdAt: string;
 }
 
+export type OrderStatus =
+  | "pending"
+  | "confirmed"
+  | "shipped"
+  | "delivered"
+  | "cancelled"
+  | "refunded";
+
+export type OrderPaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
+
+export interface OrderListingSummary {
+  _id: string;
+  title: string;
+  price: number;
+  images: string[];
+  status: string;
+}
+
+export interface OrderListItem {
+  _id: string;
+  buyerId: string;
+  sellerId: string;
+  listingId: OrderListingSummary | null;
+  amount: number;
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
+  shippingAddress: CheckoutShippingAddress;
+  createdAt: string;
+}
+
+export interface OrdersListResult {
+  orders: OrderListItem[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface MyOrdersQueryParams {
+  status?: OrderStatus;
+  page?: number;
+  limit?: number;
+}
+
+export interface OrderPartySummary {
+  _id: string;
+  name: string;
+  email: string;
+}
+
+export interface OrderDetailListing {
+  _id: string;
+  title: string;
+  price: number;
+  images: string[];
+  status: string;
+  condition?: string;
+  location?: string;
+}
+
+export interface OrderDetail {
+  _id: string;
+  buyerId: OrderPartySummary | string | null;
+  sellerId: OrderPartySummary | string | null;
+  listingId: OrderDetailListing | null;
+  amount: number;
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
+  shippingAddress: CheckoutShippingAddress;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SalesOrderListItem {
+  _id: string;
+  buyerId: OrderPartySummary | string | null;
+  sellerId: string;
+  listingId: OrderListingSummary | null;
+  amount: number;
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
+  shippingAddress: CheckoutShippingAddress;
+  createdAt: string;
+}
+
+export interface SalesOrdersListResult {
+  orders: SalesOrderListItem[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface SalesOrdersQueryParams {
+  status?: OrderStatus;
+  page?: number;
+  limit?: number;
+}
+
+export interface AdminOrderListItem {
+  _id: string;
+  buyerId: OrderPartySummary | string | null;
+  sellerId: OrderPartySummary | string | null;
+  listingId: OrderListingSummary | null;
+  amount: number;
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
+  shippingAddress: CheckoutShippingAddress;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface AdminOrdersListResult {
+  orders: AdminOrderListItem[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface AdminOrdersQueryParams {
+  search?: string;
+  status?: OrderStatus;
+  paymentStatus?: OrderPaymentStatus;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
+interface AdminOrdersListResponse {
+  success: boolean;
+  message?: string;
+  data?: AdminOrdersListResult;
+}
+
+export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
+
+export interface AdminPaymentOrderSummary {
+  _id: string;
+  buyerId?: OrderPartySummary | string | null;
+  sellerId?: OrderPartySummary | string | null;
+  listingId?: OrderListingSummary | null;
+  status?: OrderStatus;
+  paymentStatus?: OrderPaymentStatus;
+  amount?: number;
+}
+
+export interface AdminPaymentListItem {
+  _id: string;
+  orderId: AdminPaymentOrderSummary | string | null;
+  transactionId: string;
+  amount: number;
+  method: string;
+  status: PaymentStatus;
+  createdAt: string;
+}
+
+export interface AdminPaymentsListResult {
+  payments: AdminPaymentListItem[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface AdminPaymentsQueryParams {
+  search?: string;
+  status?: PaymentStatus;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
+interface AdminPaymentsListResponse {
+  success: boolean;
+  message?: string;
+  data?: AdminPaymentsListResult;
+}
+
+interface RefundPaymentResponse {
+  success: boolean;
+  message?: string;
+}
+
+interface SalesOrdersListResponse {
+  success: boolean;
+  message?: string;
+  data?: SalesOrdersListResult;
+}
+
+interface OrdersListResponse {
+  success: boolean;
+  message?: string;
+  data?: OrdersListResult;
+}
+
+interface OrderDetailResponse {
+  success: boolean;
+  message?: string;
+  data?: OrderDetail | null;
+}
+
+interface OrderStatusUpdateResponse {
+  success: boolean;
+  message?: string;
+}
+
 interface CreateOrderResponse {
   success: boolean;
   message?: string;
@@ -2066,6 +2271,628 @@ export async function getCheckoutSessionStatus(
     throw new Error(
       "The server returned an unexpected checkout session status.",
     );
+  }
+
+  return parsed.data;
+}
+
+export async function getMyOrders(
+  params: MyOrdersQueryParams,
+  token: string,
+): Promise<OrdersListResult> {
+  const queryParams = new URLSearchParams();
+
+  appendParam(queryParams, "status", params.status);
+  appendParam(queryParams, "page", params.page);
+  appendParam(queryParams, "limit", params.limit);
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${ORDERS_PATH}/my?${queryString}`
+    : `${getApiBaseUrl()}${ORDERS_PATH}/my`;
+
+  let response: Response;
+  try {
+    response = await fetch(requestUrl, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage || "You do not have permission to view your orders.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `My orders request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as OrdersListResponse | null;
+
+  if (
+    !parsed ||
+    !parsed.success ||
+    !parsed.data ||
+    !Array.isArray(parsed.data.orders) ||
+    typeof parsed.data.total !== "number" ||
+    typeof parsed.data.page !== "number" ||
+    typeof parsed.data.totalPages !== "number"
+  ) {
+    throw new Error("My orders response was not in the expected format");
+  }
+
+  return parsed.data;
+}
+
+export async function getSellerOrders(
+  params: SalesOrdersQueryParams,
+  token: string,
+): Promise<SalesOrdersListResult> {
+  const queryParams = new URLSearchParams();
+
+  appendParam(queryParams, "status", params.status);
+  appendParam(queryParams, "page", params.page);
+  appendParam(queryParams, "limit", params.limit);
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${ORDERS_PATH}/sales?${queryString}`
+    : `${getApiBaseUrl()}${ORDERS_PATH}/sales`;
+
+  let response: Response;
+  try {
+    response = await fetch(requestUrl, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage || "You do not have permission to view your sales orders.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Sales orders request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as SalesOrdersListResponse | null;
+
+  if (
+    !parsed ||
+    !parsed.success ||
+    !parsed.data ||
+    !Array.isArray(parsed.data.orders) ||
+    typeof parsed.data.total !== "number" ||
+    typeof parsed.data.page !== "number" ||
+    typeof parsed.data.totalPages !== "number"
+  ) {
+    throw new Error("Sales orders response was not in the expected format");
+  }
+
+  return parsed.data;
+}
+
+export async function getAdminOrders(
+  params: AdminOrdersQueryParams,
+  token: string,
+): Promise<AdminOrdersListResult> {
+  const queryParams = new URLSearchParams();
+
+  appendParam(queryParams, "search", params.search);
+  appendParam(queryParams, "status", params.status);
+  appendParam(queryParams, "paymentStatus", params.paymentStatus);
+  appendParam(queryParams, "from", params.from);
+  appendParam(queryParams, "to", params.to);
+  appendParam(queryParams, "page", params.page);
+  appendParam(queryParams, "limit", params.limit);
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${ORDERS_PATH}?${queryString}`
+    : `${getApiBaseUrl()}${ORDERS_PATH}`;
+
+  let response: Response;
+  try {
+    response = await fetch(requestUrl, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to access admin orders.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Admin orders request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as AdminOrdersListResponse | null;
+
+  if (
+    !parsed ||
+    !parsed.success ||
+    !parsed.data ||
+    !Array.isArray(parsed.data.orders) ||
+    typeof parsed.data.total !== "number" ||
+    typeof parsed.data.page !== "number" ||
+    typeof parsed.data.totalPages !== "number"
+  ) {
+    throw new Error("Admin orders response was not in the expected format");
+  }
+
+  return parsed.data;
+}
+
+export async function getAdminPayments(
+  params: AdminPaymentsQueryParams,
+  token: string,
+): Promise<AdminPaymentsListResult> {
+  const queryParams = new URLSearchParams();
+
+  appendParam(queryParams, "search", params.search);
+  appendParam(queryParams, "status", params.status);
+  appendParam(queryParams, "from", params.from);
+  appendParam(queryParams, "to", params.to);
+  appendParam(queryParams, "page", params.page);
+  appendParam(queryParams, "limit", params.limit);
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${PAYMENTS_PATH}?${queryString}`
+    : `${getApiBaseUrl()}${PAYMENTS_PATH}`;
+
+  let response: Response;
+  try {
+    response = await fetch(requestUrl, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to access admin payments.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Admin payments request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as AdminPaymentsListResponse | null;
+
+  if (
+    !parsed ||
+    !parsed.success ||
+    !parsed.data ||
+    !Array.isArray(parsed.data.payments) ||
+    typeof parsed.data.total !== "number" ||
+    typeof parsed.data.page !== "number" ||
+    typeof parsed.data.totalPages !== "number"
+  ) {
+    throw new Error("Admin payments response was not in the expected format");
+  }
+
+  return parsed.data;
+}
+
+export async function refundPayment(
+  paymentId: string,
+  token: string,
+): Promise<void> {
+  if (!paymentId) {
+    throw new Error("Payment ID is required");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${PAYMENTS_PATH}/${encodeURIComponent(paymentId)}/refund`,
+      {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage || "You do not have permission to refund payments.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Payment record not found.");
+    }
+    if (response.status === 400) {
+      throw new Error(
+        backendMessage || "This payment is not in a refundable state.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "The refund could not be completed. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Refund request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as RefundPaymentResponse | null;
+  if (!parsed || parsed.success !== true) {
+    throw new Error("Refund response was not in the expected format");
+  }
+}
+
+export async function markOrderAsShipped(
+  orderId: string,
+  token: string,
+): Promise<void> {
+  if (!orderId) {
+    throw new Error("Order ID is required");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${ORDERS_PATH}/${encodeURIComponent(orderId)}/status`,
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status: "shipped" }),
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to mark this order as shipped.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Order not found.");
+    }
+    if (response.status === 400) {
+      throw new Error(
+        backendMessage || "This order cannot be marked as shipped.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Order status update failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as OrderStatusUpdateResponse | null;
+  if (!parsed || parsed.success !== true) {
+    throw new Error(
+      "Order status update response was not in the expected format",
+    );
+  }
+}
+
+export async function markOrderAsDelivered(
+  orderId: string,
+  token: string,
+): Promise<void> {
+  if (!orderId) {
+    throw new Error("Order ID is required");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${ORDERS_PATH}/${encodeURIComponent(orderId)}/status`,
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status: "delivered" }),
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to mark this order as delivered.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Order not found.");
+    }
+    if (response.status === 400) {
+      throw new Error(
+        backendMessage || "This order cannot be marked as delivered.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Order status update failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as OrderStatusUpdateResponse | null;
+  if (!parsed || parsed.success !== true) {
+    throw new Error(
+      "Order status update response was not in the expected format",
+    );
+  }
+}
+
+export async function getOrderById(
+  orderId: string,
+  token: string,
+): Promise<OrderDetail | null> {
+  if (!orderId) {
+    throw new Error("Order ID is required");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${ORDERS_PATH}/${encodeURIComponent(orderId)}`,
+      {
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  if (response.status === 400 || response.status === 404) {
+    return null;
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage || "You do not have permission to view this order.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Order details request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as OrderDetailResponse | null;
+
+  if (
+    !parsed ||
+    !parsed.success ||
+    !parsed.data ||
+    typeof parsed.data._id !== "string"
+  ) {
+    throw new Error("Order details response was not in the expected format");
   }
 
   return parsed.data;
