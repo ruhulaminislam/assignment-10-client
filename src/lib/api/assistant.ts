@@ -33,11 +33,13 @@ export async function sendChatMessage(
     body: JSON.stringify(request),
   });
 
+  const data = await response.json();
+
   if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    throw new Error(error?.message || 'Failed to send message');
+    const errorMessage = data.message || 'Failed to send message';
+    console.error('Error sending chat message:', data);
+    throw new Error(errorMessage);
   }
 
-  const data = await response.json();
   return data.data;
 }
