@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { HeartIcon, ShoppingBagIcon } from "lucide-react";
+import { toast } from "sonner";
+import { HeartIcon, Loader2Icon, ShoppingBagIcon } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { addToWishlist, ProfileApiError } from "@/lib/api";
 
 interface ListingActionsProps {
   listingId: string;
@@ -27,6 +30,8 @@ export function ListingActions({
 
   const user = session?.user;
   const isOwnListing = Boolean(user?.id && sellerId && user.id === sellerId);
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const [isAddingToWishlist, setIsAddingToWishlist] = useState(false);
 
   function handleBuyNow(): void {
     if (isPending || isOwnListing) {
@@ -39,6 +44,50 @@ export function ListingActions({
     }
 
     router.push(`/checkout?listingId=${encodeURIComponent(listingId)}`);
+  }
+
+  async function handleAddToWishlist(): Promise<void> {
+    if (isPending || isAddingToWishlist) {
+      return;
+    }
+
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+
+    setIsAddingToWishlist(true);
+
+    try {
+      const tokenResponse = (await authClient.$fetch("/token", {
+        method: "GET",
+      })) as {
+        data?: { token?: unknown } | null;
+        error?: { status?: number; message?: string } | null;
+      };
+
+      const tokenValue = tokenResponse.data?.token;
+      if (typeof tokenValue !== "string" || !tokenValue) {
+        throw new Error("Your session has expired. Please sign in again.");
+      }
+
+      await addToWishlist(listingId, tokenValue);
+      setIsWishlisted(true);
+      toast.success("Added to your wishlist.");
+    } catch (err) {
+      if (err instanceof ProfileApiError && err.status === 409) {
+        setIsWishlisted(true);
+        toast.info("This listing is already in your wishlist.");
+      } else {
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : "Failed to add to wishlist. Please try again.",
+        );
+      }
+    } finally {
+      setIsAddingToWishlist(false);
+    }
   }
 
   return (
@@ -72,10 +121,20 @@ export function ListingActions({
 
       <button
         type="button"
-        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-[var(--brand-pine)] bg-transparent px-5 text-sm font-semibold text-[var(--brand-pine)] transition-all duration-150 hover:bg-[var(--brand-pine)]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2 active:scale-[0.99]"
+        onClick={handleAddToWishlist}
+        disabled={isPending || isAddingToWishlist}
+        aria-pressed={isWishlisted}
+        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-[var(--brand-pine)] bg-transparent px-5 text-sm font-semibold text-[var(--brand-pine)] transition-all duration-150 hover:bg-[var(--brand-pine)]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2 active:scale-[0.99] disabled:cursor-wait disabled:opacity-75"
       >
-        <HeartIcon className="h-5 w-5" aria-hidden="true" />
-        Add to Wishlist
+        {isAddingToWishlist ? (
+          <Loader2Icon className="h-5 w-5 animate-spin" aria-hidden="true" />
+        ) : (
+          <HeartIcon
+            className={`h-5 w-5 ${isWishlisted ? "fill-red-500 text-red-500" : "text-red-500"}`}
+            aria-hidden="true"
+          />
+        )}
+        {isWishlisted ? "Added to Wishlist" : "Add to Wishlist"}
       </button>
     </div>
   );

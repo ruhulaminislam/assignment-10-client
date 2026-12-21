@@ -10,8 +10,20 @@ const CONDITION_LABELS: Record<string, string> = {
   refurbished: "Refurbished",
 };
 
+interface ListingCardListing {
+  _id: string;
+  title: string;
+  price: number;
+  images: string[];
+  condition: string;
+  location: string;
+  description?: string;
+  category?: PublicListing["category"];
+  seller?: PublicListing["seller"];
+}
+
 interface ListingCardProps {
-  listing: PublicListing;
+  listing: ListingCardListing;
 }
 
 export function ListingCard({ listing }: ListingCardProps): React.JSX.Element {

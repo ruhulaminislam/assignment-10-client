@@ -6,6 +6,7 @@ const SELLER_APPLICATIONS_PATH = "/api/v1/seller-applications";
 const ORDERS_PATH = "/api/v1/orders";
 const PAYMENTS_PATH = "/api/v1/payments";
 const REVIEWS_PATH = "/api/v1/reviews";
+const WISHLIST_PATH = "/api/v1/wishlist";
 
 export type ListingCondition =
   | "new"
@@ -3507,6 +3508,180 @@ export async function deleteReview(
   ) {
     throw new Error(
       backendMessage || "Review deletion was not completed. Please try again.",
+    );
+  }
+}
+
+export async function addToWishlist(
+  listingId: string,
+  token: string,
+): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${WISHLIST_PATH}/${encodeURIComponent(listingId)}`,
+      {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new ProfileApiError(
+        backendMessage || "Your session has expired. Please sign in again.",
+        401,
+      );
+    }
+    if (response.status === 404) {
+      throw new ProfileApiError(
+        backendMessage || "Listing not found.",
+        404,
+      );
+    }
+    if (response.status === 409) {
+      throw new ProfileApiError(
+        backendMessage || "This listing is already in your wishlist.",
+        409,
+      );
+    }
+    if (response.status >= 500) {
+      throw new ProfileApiError(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+        response.status,
+      );
+    }
+    throw new ProfileApiError(
+      backendMessage || `Unable to add to wishlist (status ${response.status}).`,
+      response.status,
+    );
+  }
+}
+
+// Wishlist types and APIs
+export interface WishlistListingItem {
+  _id: string;
+  title: string;
+  price: number;
+  images: string[];
+  condition: string;
+  location: string;
+  status: string;
+  category: string | null;
+}
+
+interface WishlistResponse {
+  success: boolean;
+  message?: string;
+  data?: {
+    wishlist?: WishlistListingItem[];
+  };
+}
+
+export async function getWishlist(
+  token: string,
+): Promise<WishlistListingItem[]> {
+  const response = await fetch(`${getApiBaseUrl()}${WISHLIST_PATH}`, {
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+    if (response.status === 403) {
+      throw new Error("You do not have permission to access this resource.");
+    }
+    throw new Error(
+      `Wishlist request failed with status ${response.status}`,
+    );
+  }
+
+  const body = (await response.json()) as WishlistResponse;
+
+  if (!body.success || !Array.isArray(body.data?.wishlist)) {
+    throw new Error("Wishlist response was not in the expected format");
+  }
+
+  return body.data.wishlist;
+}
+
+export async function removeFromWishlist(
+  listingId: string,
+  token: string,
+): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${WISHLIST_PATH}/${encodeURIComponent(listingId)}`,
+      {
+        method: "DELETE",
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new ProfileApiError(
+        backendMessage || "Your session has expired. Please sign in again.",
+        401,
+      );
+    }
+    if (response.status === 404) {
+      throw new ProfileApiError(
+        backendMessage || "This listing is not in your wishlist.",
+        404,
+      );
+    }
+    if (response.status >= 500) {
+      throw new ProfileApiError(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+        response.status,
+      );
+    }
+    throw new ProfileApiError(
+      backendMessage ||
+        `Unable to remove from wishlist (status ${response.status}).`,
+      response.status,
     );
   }
 }
