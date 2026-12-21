@@ -67,6 +67,11 @@ export default async function AdminDashboardLayout({
         label="Manage Reviews"
         icon="star"
       />
+      <DashboardNavItem
+        href="/dashboard/admin/profile"
+        label="Profile Settings"
+        icon="user-circle"
+      />
     </>
   );
 

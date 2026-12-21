@@ -113,6 +113,11 @@ export default async function SellerDashboardLayout({
         icon="package"
       />
       <DashboardNavItem
+        href="/dashboard/seller/wishlist"
+        label="Wishlist"
+        icon="heart"
+      />
+      <DashboardNavItem
         href="/dashboard/seller/profile"
         label="Profile Settings"
         icon="user-circle"
