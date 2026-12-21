@@ -19,6 +19,7 @@ interface ListingsGridProps {
     page?: string;
   };
   result?: PublicListingsResult;
+  hideSortBar?: boolean;
 }
 
 const SORT_OPTIONS = [
@@ -35,7 +36,11 @@ const CONDITION_LABELS: Record<string, string> = {
   refurbished: "Refurbished",
 };
 
-export function ListingsGrid({ params, result }: ListingsGridProps): React.JSX.Element {
+export function ListingsGrid({
+  params,
+  result,
+  hideSortBar = false,
+}: ListingsGridProps): React.JSX.Element {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -111,45 +116,47 @@ export function ListingsGrid({ params, result }: ListingsGridProps): React.JSX.E
   return (
     <div>
       {/* Sort and Results Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div>
-          <p className="text-sm text-[var(--brand-charcoal)]/70">
-            Showing <span className="font-semibold">{listings.length}</span> of{" "}
-            <span className="font-semibold">{total}</span> listings on page{" "}
-            <span className="font-semibold">{currentPage}</span> of{" "}
-            <span className="font-semibold">{Math.max(1, totalPages)}</span>
-          </p>
-        </div>
+      {!hideSortBar && (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div>
+            <p className="text-sm text-[var(--brand-charcoal)]/70">
+              Showing <span className="font-semibold">{listings.length}</span> of{" "}
+              <span className="font-semibold">{total}</span> listings on page{" "}
+              <span className="font-semibold">{currentPage}</span> of{" "}
+              <span className="font-semibold">{Math.max(1, totalPages)}</span>
+            </p>
+          </div>
 
-        <div className="flex items-center gap-3">
-          <label
-            htmlFor="sort-select"
-            className="text-sm font-medium text-[var(--brand-charcoal)]"
-          >
-            Sort by:
-          </label>
-          <select
-            id="sort-select"
-            value={currentSort}
-            onChange={handleSortChange}
-            disabled={isPending}
-            className="h-10 rounded-lg border border-[var(--brand-sage)] bg-white px-3 text-sm text-[var(--brand-charcoal)] transition-colors duration-150 focus:outline-none focus:border-[var(--brand-pine)] focus:ring-2 focus:ring-[var(--brand-pine)]/20 disabled:opacity-50 appearance-none pr-8"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23183D33' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e")`,
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "right 0.5rem center",
-              backgroundSize: "1.5em 1.5em",
-              paddingRight: "2.5rem",
-            }}
-          >
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-3">
+            <label
+              htmlFor="sort-select"
+              className="text-sm font-medium text-[var(--brand-charcoal)]"
+            >
+              Sort by:
+            </label>
+            <select
+              id="sort-select"
+              value={currentSort}
+              onChange={handleSortChange}
+              disabled={isPending}
+              className="h-10 rounded-lg border border-[var(--brand-sage)] bg-white px-3 text-sm text-[var(--brand-charcoal)] transition-colors duration-150 focus:outline-none focus:border-[var(--brand-pine)] focus:ring-2 focus:ring-[var(--brand-pine)]/20 disabled:opacity-50 appearance-none pr-8"
+              style={{
+                backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23183D33' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e")`,
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "right 0.5rem center",
+                backgroundSize: "1.5em 1.5em",
+                paddingRight: "2.5rem",
+              }}
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Listing Grid */}
       {listings.length === 0 ? (
@@ -190,7 +197,7 @@ export function ListingsGrid({ params, result }: ListingsGridProps): React.JSX.E
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6 mb-8">
           {listings.map((listing) => (
             <Link
               key={listing._id}

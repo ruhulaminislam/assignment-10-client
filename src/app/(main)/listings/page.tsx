@@ -1,4 +1,5 @@
 import { SearchListingsHeader } from "@/components/listings/search-listings-header";
+import { ListingsSortBar } from "@/components/listings/listings-sort-bar";
 import { ListingsFilters } from "@/components/listings/listings-filters";
 import { ListingsGrid } from "@/components/listings/listings-grid";
 import {
@@ -90,20 +91,27 @@ export default async function ListingsPage({ searchParams }: ListingsPageProps):
 
   return (
     <main className="min-h-screen bg-[var(--brand-ivory)]">
-      {/* Search Header */}
-      <SearchListingsHeader search={params.search} />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-10 sm:pb-14">
+        {/* Search Bar */}
+        <SearchListingsHeader search={params.search} />
 
-      {/* Main Content */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
-          {/* Filters Sidebar */}
-          <aside className="lg:col-span-1 lg:sticky lg:top-20 lg:self-start">
+        {/* Sorting Bar */}
+        <ListingsSortBar
+          params={params}
+          shownCount={listingsResult.listings.length}
+          total={listingsResult.total}
+          currentPage={listingsResult.page}
+          totalPages={listingsResult.totalPages}
+        />
+
+        {/* Filter Sidebar & Product Grid */}
+        <div className="mt-6 flex flex-col lg:flex-row lg:items-start gap-6 lg:gap-7">
+          <aside className="w-full lg:w-60 xl:w-64 lg:shrink-0 lg:sticky lg:top-20 lg:self-start">
             <ListingsFilters params={params} categories={categories} />
           </aside>
 
-          {/* Listings Grid */}
-          <div className="lg:col-span-3">
-            <ListingsGrid params={params} result={listingsResult} />
+          <div className="flex-1 min-w-0">
+            <ListingsGrid params={params} result={listingsResult} hideSortBar />
           </div>
         </div>
       </div>

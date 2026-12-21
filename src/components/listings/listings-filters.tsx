@@ -106,13 +106,32 @@ export function ListingsFilters({ params, categories }: ListingsFiltersProps): R
   );
 
   return (
-    <div className="bg-white border border-[var(--brand-sage)] rounded-lg p-5">
+    <div className="bg-white border border-[var(--brand-sage)] rounded-xl p-5 shadow-sm">
+      <div className="flex items-center justify-between pb-4 mb-5 border-b border-[var(--brand-sage)]/80">
+        <h2
+          className="text-base font-semibold text-[var(--brand-charcoal)]"
+          style={{ fontFamily: "var(--font-heading)" }}
+        >
+          Filters
+        </h2>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={handleClearFilters}
+            disabled={isPending}
+            className="text-xs font-medium text-[var(--brand-pine)] hover:text-[var(--brand-copper)] transition-colors duration-150 disabled:opacity-50"
+          >
+            Reset all
+          </button>
+        )}
+      </div>
+
       <form onSubmit={handleFilterChange} className="space-y-5">
         {/* Category Filter */}
-        <div>
+        <div className="pb-5 border-b border-[var(--brand-sage)]/60">
           <label
             htmlFor="category"
-            className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-2"
+            className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-2.5"
           >
             Category
           </label>
@@ -140,8 +159,8 @@ export function ListingsFilters({ params, categories }: ListingsFiltersProps): R
         </div>
 
         {/* Price Range */}
-        <div>
-          <label className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-2">
+        <div className="pb-5 border-b border-[var(--brand-sage)]/60">
+          <label className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-2.5">
             Price Range
           </label>
           <div className="grid grid-cols-2 gap-3">
@@ -185,11 +204,11 @@ export function ListingsFilters({ params, categories }: ListingsFiltersProps): R
         </div>
 
         {/* Condition Filter */}
-        <div>
-          <span className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-2">
+        <div className="pb-5 border-b border-[var(--brand-sage)]/60">
+          <span className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-2.5">
             Condition
           </span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="flex flex-col gap-2">
             {CONDITIONS.map((cond) => {
               const inputId = `condition-${cond.value}`;
               const isSelected = params.condition === cond.value;
@@ -226,7 +245,7 @@ export function ListingsFilters({ params, categories }: ListingsFiltersProps): R
         <div>
           <label
             htmlFor="location"
-            className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-2"
+            className="block text-sm font-semibold text-[var(--brand-charcoal)] mb-2.5"
           >
             Location
           </label>
@@ -246,7 +265,7 @@ export function ListingsFilters({ params, categories }: ListingsFiltersProps): R
           <button
             type="submit"
             disabled={isPending}
-            className="flex-1 px-4 py-2 bg-[var(--brand-pine)] text-[var(--brand-ivory)] rounded-lg text-sm font-semibold transition-colors duration-150 hover:bg-[var(--brand-pine)]/85 disabled:opacity-50"
+            className="flex-1 px-4 py-2.5 bg-[var(--brand-pine)] text-[var(--brand-ivory)] rounded-lg text-sm font-semibold transition-colors duration-150 hover:bg-[var(--brand-pine)]/85 disabled:opacity-50"
           >
             {isPending ? "Applying..." : "Apply Filters"}
           </button>
@@ -255,7 +274,7 @@ export function ListingsFilters({ params, categories }: ListingsFiltersProps): R
               type="button"
               onClick={handleClearFilters}
               disabled={isPending}
-              className="px-4 py-2 border border-[var(--brand-sage)] text-[var(--brand-charcoal)] rounded-lg text-sm font-semibold transition-colors duration-150 hover:bg-[var(--brand-sage)]/30 disabled:opacity-50"
+              className="px-4 py-2.5 border border-[var(--brand-sage)] text-[var(--brand-charcoal)] rounded-lg text-sm font-semibold transition-colors duration-150 hover:bg-[var(--brand-sage)]/30 disabled:opacity-50"
             >
               Clear
             </button>
