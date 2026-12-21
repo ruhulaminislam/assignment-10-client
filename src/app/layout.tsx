@@ -1,6 +1,8 @@
 import { Manrope, DM_Sans } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
+import { AssistantProvider } from "@/lib/stores/assistant-store";
+import { AssistantWidget } from "@/components/assistant/assistant-widget";
 
 const manrope = Manrope({
   variable: "--font-heading",
@@ -31,13 +33,16 @@ export default function RootLayout({
       className={`${manrope.variable} ${dmSans.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[var(--brand-ivory)] text-[var(--brand-charcoal)]">
-        {children}
-        <Toaster
-          position="bottom-right"
-          richColors
-          closeButton
-          theme="light"
-        />
+        <AssistantProvider>
+          {children}
+          <AssistantWidget />
+          <Toaster
+            position="bottom-right"
+            richColors
+            closeButton
+            theme="light"
+          />
+        </AssistantProvider>
       </body>
     </html>
   );
