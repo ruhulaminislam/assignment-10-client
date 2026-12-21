@@ -4,8 +4,72 @@ import Link from "next/link";
 import { ShoppingBagIcon, TrendingUpIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { m, LazyMotion, domAnimation } from "motion/react";
+import { authClient } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
 
 export function HeroSection(): React.JSX.Element {
+  const router = useRouter();
+  const {
+    data: session,
+    isPending: isSessionPending,
+  } = authClient.useSession() as unknown as {
+    data: { user?: any } | null;
+    isPending: boolean;
+  };
+
+  const userInfo = session?.user ? {
+    role: session.user.role,
+    sellerStatus: session.user.sellerStatus,
+    isBanned: session.user.isBanned,
+  } : null;
+
+  const handleStartSellingClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    
+    // Unauthenticated visitor → `/login`
+    if (!userInfo) {
+      router.push("/login");
+      return;
+    }
+
+    // Banned/blocked user → existing blocked or restricted-access experience
+    if (userInfo.isBanned) {
+      // Banned users will get 403 from API when trying to access protected routes
+      // Redirect to unauthorized page which explains access restrictions
+      router.push("/unauthorized");
+      return;
+    }
+
+    // Admin → `/dashboard/admin`
+    if (userInfo.role === "admin") {
+      router.push("/dashboard/admin");
+      return;
+    }
+
+    // Normal user/buyer → `/dashboard/user/become-seller`
+    if (userInfo.role === "user") {
+      router.push("/dashboard/user/become-seller");
+      return;
+    }
+
+    // Seller role handling
+    if (userInfo.role === "seller") {
+      // Approved seller → existing Seller Dashboard Create Listing page
+      if (userInfo.sellerStatus === "approved") {
+        router.push("/dashboard/seller/listings/create");
+        return;
+      }
+      
+      // Pending or rejected seller → existing seller application status page
+      // Both pending and rejected sellers see status pages at `/dashboard/seller`
+      router.push("/dashboard/seller");
+      return;
+    }
+
+    // Fallback for any other cases
+    router.push("/login");
+  };
+
   return (
     <LazyMotion features={domAnimation}>
       <section className="relative min-h-screen bg-[var(--brand-ivory)] overflow-hidden flex items-center justify-center">
@@ -85,15 +149,15 @@ export function HeroSection(): React.JSX.Element {
               viewport={{ once: true }}
               className="flex flex-col sm:flex-row gap-4 pt-4"
             >
-              <Link href="/" className="w-full sm:w-auto">
-                <Button
-                  className="w-full bg-[var(--brand-pine)] text-[var(--brand-ivory)] hover:bg-[var(--brand-pine)]/85 transition-colors duration-150 h-12 text-base font-semibold rounded-lg"
-                >
-                  <TrendingUpIcon className="h-5 w-5 mr-2" />
-                  Start Selling
-                </Button>
-              </Link>
-              <Link href="/" className="w-full sm:w-auto">
+              <Button
+                onClick={handleStartSellingClick}
+                disabled={isSessionPending}
+                className="w-full sm:w-auto bg-[var(--brand-pine)] text-[var(--brand-ivory)] hover:bg-[var(--brand-pine)]/85 transition-colors duration-150 h-12 text-base font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <TrendingUpIcon className="h-5 w-5 mr-2" />
+                {isSessionPending ? "Loading..." : "Start Selling"}
+              </Button>
+              <Link href="/listings" className="w-full sm:w-auto">
                 <Button
                   variant="outline"
                   className="w-full border-[var(--brand-pine)] text-[var(--brand-pine)] hover:bg-[var(--brand-pine)] hover:text-[var(--brand-ivory)] transition-colors duration-150 h-12 text-base font-semibold rounded-lg"

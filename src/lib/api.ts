@@ -7,6 +7,7 @@ const ORDERS_PATH = "/api/v1/orders";
 const PAYMENTS_PATH = "/api/v1/payments";
 const REVIEWS_PATH = "/api/v1/reviews";
 const WISHLIST_PATH = "/api/v1/wishlist";
+const ANALYTICS_PATH = "/api/v1/analytics";
 
 export type ListingCondition =
   | "new"
@@ -3330,6 +3331,87 @@ export async function getSellerReviews(
   return parsed.data;
 }
 
+export interface PublicTestimonialsQueryParams {
+  page?: number;
+  limit?: number;
+}
+
+export interface PublicTestimonialsResult {
+  reviews: PublicReview[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+interface PublicTestimonialsResponse {
+  success: boolean;
+  message?: string;
+  data?: {
+    reviews?: PublicReview[];
+    total?: number;
+    page?: number;
+    totalPages?: number;
+  };
+}
+
+export async function getPublicTestimonials(
+  params: PublicTestimonialsQueryParams = {},
+): Promise<PublicReview[]> {
+  const queryParams = new URLSearchParams();
+  
+  if (params.page !== undefined) {
+    queryParams.set("page", String(params.page));
+  }
+  if (params.limit !== undefined) {
+    queryParams.set("limit", String(params.limit));
+  }
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${REVIEWS_PATH}/testimonials?${queryString}`
+    : `${getApiBaseUrl()}${REVIEWS_PATH}/testimonials`;
+
+  let response: Response;
+  try {
+    response = await fetch(requestUrl, {
+      cache: "no-store",
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Testimonials request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as PublicTestimonialsResponse | null;
+  if (!parsed || !parsed.success || !parsed.data || !Array.isArray(parsed.data.reviews)) {
+    throw new Error("Testimonials response was not in the expected format");
+  }
+
+  return parsed.data.reviews;
+}
+
 export interface AdminReviewsQueryParams {
   page?: number;
   limit?: number;
@@ -3684,4 +3766,365 @@ export async function removeFromWishlist(
       response.status,
     );
   }
+}
+
+export interface UserOverviewOrderStatusCount {
+  status: string;
+  count: number;
+}
+
+export interface UserOverviewMonthlySpending {
+  month: string;
+  amount: number;
+  orders: number;
+}
+
+export interface UserOverviewRecentOrder {
+  _id: string;
+  listingTitle: string;
+  amount: number;
+  status: string;
+  paymentStatus: string;
+  createdAt: string;
+}
+
+export interface UserOverviewRecentReview {
+  _id: string;
+  rating: number;
+  comment: string;
+  listingTitle: string;
+  createdAt: string;
+}
+
+export interface UserDashboardOverview {
+  totalOrdersPlaced: number;
+  totalAmountSpent: number;
+  wishlistCount: number;
+  completedOrdersCount: number;
+  orderStatusDistribution: UserOverviewOrderStatusCount[];
+  monthlySpendingTrend: UserOverviewMonthlySpending[];
+  recentOrders: UserOverviewRecentOrder[];
+  recentReviews: UserOverviewRecentReview[];
+}
+
+interface UserDashboardOverviewResponse {
+  success?: boolean;
+  message?: string;
+  data?: UserDashboardOverview;
+}
+
+export async function getUserDashboardOverview(
+  token: string,
+): Promise<UserDashboardOverview> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${ANALYTICS_PATH}/user`, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage || "You do not have permission to view this dashboard.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Dashboard overview request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as UserDashboardOverviewResponse | null;
+  const data = parsed?.data;
+
+  if (
+    !parsed?.success ||
+    !data ||
+    typeof data.totalOrdersPlaced !== "number" ||
+    typeof data.totalAmountSpent !== "number" ||
+    typeof data.wishlistCount !== "number" ||
+    typeof data.completedOrdersCount !== "number" ||
+    !Array.isArray(data.orderStatusDistribution) ||
+    !Array.isArray(data.monthlySpendingTrend) ||
+    !Array.isArray(data.recentOrders) ||
+    !Array.isArray(data.recentReviews)
+  ) {
+    throw new Error(
+      "Dashboard overview response was not in the expected format",
+    );
+  }
+
+  return data;
+}
+
+export interface SellerOverviewListingStatusTotals {
+  active: number;
+  pending: number;
+  sold: number;
+}
+
+export interface SellerOverviewMonthlyRevenue {
+  month: string;
+  revenue: number;
+  orders: number;
+}
+
+export interface SellerOverviewRecentOrder {
+  _id: string;
+  listingId: string;
+  amount: number;
+  status: string;
+  createdAt: string;
+}
+
+export interface SellerDashboardOverview {
+  totalListings: SellerOverviewListingStatusTotals;
+  totalOrdersReceived: number;
+  totalRevenue: number;
+  pendingShipments: number;
+  monthlyRevenueTrend: SellerOverviewMonthlyRevenue[];
+  recentOrders: SellerOverviewRecentOrder[];
+}
+
+interface SellerDashboardOverviewResponse {
+  success?: boolean;
+  message?: string;
+  data?: SellerDashboardOverview;
+}
+
+export async function getSellerDashboardOverview(
+  token: string,
+): Promise<SellerDashboardOverview> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${ANALYTICS_PATH}/seller`, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to view the seller dashboard.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Seller dashboard overview request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as SellerDashboardOverviewResponse | null;
+  const data = parsed?.data;
+
+  if (
+    !parsed?.success ||
+    !data ||
+    !data.totalListings ||
+    typeof data.totalListings.active !== "number" ||
+    typeof data.totalListings.pending !== "number" ||
+    typeof data.totalListings.sold !== "number" ||
+    typeof data.totalOrdersReceived !== "number" ||
+    typeof data.totalRevenue !== "number" ||
+    typeof data.pendingShipments !== "number" ||
+    !Array.isArray(data.monthlyRevenueTrend) ||
+    !Array.isArray(data.recentOrders)
+  ) {
+    throw new Error(
+      "Seller dashboard overview response was not in the expected format",
+    );
+  }
+
+  return data;
+}
+
+export interface AdminOverviewSellerStatusTotals {
+  pending: number;
+  approved: number;
+  rejected: number;
+}
+
+export interface AdminOverviewListingStatusTotals {
+  active: number;
+  pending: number;
+  sold: number;
+}
+
+export interface AdminOverviewMonthlyListing {
+  month: string;
+  count: number;
+}
+
+export interface AdminOverviewMonthlyOrder {
+  month: string;
+  count: number;
+  revenue: number;
+}
+
+export interface AdminOverviewPopularCategory {
+  category: string;
+  listingCount: number;
+}
+
+export interface AdminOverviewMonthlyApplication {
+  month: string;
+  submitted: number;
+  approved: number;
+  rejected: number;
+}
+
+export interface AdminDashboardOverview {
+  totalUsers: number;
+  totalSellers: AdminOverviewSellerStatusTotals;
+  totalListings: AdminOverviewListingStatusTotals;
+  totalOrders: number;
+  totalRevenue: number;
+  monthlyListingTrend: AdminOverviewMonthlyListing[];
+  monthlyOrderTrend: AdminOverviewMonthlyOrder[];
+  popularCategories: AdminOverviewPopularCategory[];
+  pendingApplicationCount: number;
+  monthlyApplicationTrend: AdminOverviewMonthlyApplication[];
+}
+
+interface AdminDashboardOverviewResponse {
+  success?: boolean;
+  message?: string;
+  data?: AdminDashboardOverview;
+}
+
+export async function getAdminDashboardOverview(
+  token: string,
+): Promise<AdminDashboardOverview> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${ANALYTICS_PATH}/admin`, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to view the admin dashboard.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Admin dashboard overview request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as AdminDashboardOverviewResponse | null;
+  const data = parsed?.data;
+
+  if (
+    !parsed?.success ||
+    !data ||
+    typeof data.totalUsers !== "number" ||
+    !data.totalSellers ||
+    typeof data.totalSellers.pending !== "number" ||
+    typeof data.totalSellers.approved !== "number" ||
+    typeof data.totalSellers.rejected !== "number" ||
+    !data.totalListings ||
+    typeof data.totalListings.active !== "number" ||
+    typeof data.totalListings.pending !== "number" ||
+    typeof data.totalListings.sold !== "number" ||
+    typeof data.totalOrders !== "number" ||
+    typeof data.totalRevenue !== "number" ||
+    typeof data.pendingApplicationCount !== "number" ||
+    !Array.isArray(data.monthlyListingTrend) ||
+    !Array.isArray(data.monthlyOrderTrend) ||
+    !Array.isArray(data.popularCategories) ||
+    !Array.isArray(data.monthlyApplicationTrend)
+  ) {
+    throw new Error(
+      "Admin dashboard overview response was not in the expected format",
+    );
+  }
+
+  return data;
 }

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { SearchIcon, MenuIcon, ShoppingBagIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,7 @@ const NAV_LINKS: NavLink[] = [
 
 export function Navbar(): React.JSX.Element {
   const pathname = usePathname();
+  const router = useRouter();
   // Better Auth's hook inference resolves to never with the current plugin tuple.
   const { data: session, isPending } = authClient.useSession() as unknown as {
     data: { user?: unknown } | null;
@@ -42,7 +43,12 @@ export function Navbar(): React.JSX.Element {
 
   function handleSearchSubmit(e: React.FormEvent<HTMLFormElement>): void {
     e.preventDefault();
-    // Search is UI-only for now; wired to listings API in Phase 3.
+    const trimmedQuery = searchQuery.trim();
+    if (trimmedQuery) {
+      router.push(`/listings?search=${encodeURIComponent(trimmedQuery)}`);
+    } else {
+      router.push("/listings");
+    }
   }
 
   return (
