@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { ShoppingBagIcon, TrendingUpIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { m, LazyMotion, domAnimation } from "motion/react";
@@ -73,12 +74,28 @@ export function HeroSection(): React.JSX.Element {
   return (
     <LazyMotion features={domAnimation}>
       <section className="relative min-h-screen bg-[var(--brand-ivory)] overflow-hidden flex items-center justify-center">
+      {/* Hero Background Image */}
+      <Image
+        src="/hero-background.png"
+        alt=""
+        fill
+        preload
+        sizes="100vw"
+        className="object-cover object-[72%_50%] md:object-[62%_50%] lg:object-center"
+      />
+
       {/* Background Gradient Accent */}
       <div
         className="absolute inset-0 opacity-10 pointer-events-none"
         style={{
           background: "radial-gradient(ellipse at top right, var(--brand-sage), transparent 60%)",
         }}
+        aria-hidden="true"
+      />
+
+      {/* Background Readability Overlay */}
+      <div
+        className="absolute inset-0 pointer-events-none bg-gradient-to-b from-[var(--brand-ivory)]/80 via-[var(--brand-ivory)]/60 to-[var(--brand-ivory)]/80 lg:bg-gradient-to-r lg:from-[var(--brand-ivory)]/85 lg:via-[var(--brand-ivory)]/35 lg:to-transparent"
         aria-hidden="true"
       />
 
@@ -219,56 +236,6 @@ export function HeroSection(): React.JSX.Element {
                 </span>
               </div>
             </m.div>
-          </m.div>
-
-          {/* Right Visual Element */}
-          <m.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.3 }}
-            viewport={{ once: true }}
-            className="hidden lg:flex items-center justify-center"
-          >
-            <div
-              className="relative w-full h-96 rounded-2xl overflow-hidden shadow-2xl"
-              style={{
-                backgroundColor: "var(--brand-sage)",
-                backgroundImage: "linear-gradient(135deg, var(--brand-sage) 0%, var(--brand-ivory) 100%)",
-              }}
-            >
-              {/* Decorative Elements */}
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="relative w-full h-full flex items-center justify-center">
-                  {/* Large Icon */}
-                  <m.div
-                    animate={{ y: [0, -20, 0] }}
-                    transition={{ duration: 4, repeat: Infinity }}
-                    className="absolute"
-                  >
-                    <ShoppingBagIcon
-                      className="w-32 h-32"
-                      style={{ color: "var(--brand-pine)", opacity: 0.1 }}
-                    />
-                  </m.div>
-                  {/* Center Icon */}
-                  <m.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                    className="relative z-10"
-                  >
-                    <div
-                      className="w-24 h-24 rounded-full flex items-center justify-center"
-                      style={{
-                        backgroundColor: "var(--brand-pine)",
-                        boxShadow: "0 20px 60px rgba(24, 61, 51, 0.15)",
-                      }}
-                    >
-                      <ShoppingBagIcon className="w-12 h-12" style={{ color: "var(--brand-ivory)" }} />
-                    </div>
-                  </m.div>
-                </div>
-              </div>
-            </div>
           </m.div>
         </div>
       </div>

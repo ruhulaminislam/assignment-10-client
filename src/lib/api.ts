@@ -499,7 +499,7 @@ export async function getListings(
   const response = await fetch(requestUrl, {
     cache: "no-store",
   });
-
+  console.log("Listings request URL:", requestUrl);
   if (!response.ok) {
     throw new Error(`Listings request failed with status ${response.status}`);
   }
