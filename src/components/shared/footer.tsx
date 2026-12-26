@@ -19,7 +19,7 @@ const QUICK_LINKS: FooterLink[] = [
 const IMPORTANT_LINKS: FooterLink[] = [
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
-  { href: "/terms", label: "Terms" },
+
 ];
 
 function FacebookIcon(): React.JSX.Element {
