@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Image from "next/image";
+import { toast } from "sonner";
 
 interface ProfileDropdownProps {
   variant?: "dropdown" | "mobile";
@@ -157,8 +158,15 @@ export function ProfileDropdown({
     try {
       const result = await authClient.signOut({});
       if (result?.error) {
+        toast.error(
+          "Failed to sign out. Please try again.",
+        );
+       
         return;
       }
+     toast.success(
+          "Successfully signed out",
+        );
       onNavigate?.();
       router.push("/");
       router.refresh();

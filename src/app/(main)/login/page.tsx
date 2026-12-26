@@ -147,16 +147,19 @@ export default function LoginPage(): React.JSX.Element {
       const result = await authClient.signIn.email({
         email: data.email,
         password: data.password,
-        callbackURL: "/",
+        // callbackURL: "/",
+        
       });
-
+       
       if (result.error) {
         toast.error(
           result.error.message || "Login failed. Please check your credentials.",
         );
         return;
       }
-
+        toast.success(
+          "Successfully signed in",
+        );
       router.push("/");
     } catch (err) {
       toast.error("An error occurred. Please try again.");
