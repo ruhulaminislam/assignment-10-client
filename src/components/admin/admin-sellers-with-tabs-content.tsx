@@ -225,6 +225,18 @@ export function AdminSellersWithTabsContent({
     setIsBanDialogOpen(true);
   };
 
+  const handleViewSellerDetails = (seller: AdminSellerListItem) => {
+    router.push(`/dashboard/admin/sellers/${encodeURIComponent(seller._id)}`);
+  };
+
+  const handleViewApplicationDetails = (
+    application: AdminSellerApplication,
+  ) => {
+    router.push(
+      `/dashboard/admin/sellers/${encodeURIComponent(application.applicant._id)}`,
+    );
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -367,6 +379,7 @@ export function AdminSellersWithTabsContent({
                 sellers={sellersResult.sellers}
                 onUpdateStatus={handleUpdateStatusClick}
                 onBanSeller={handleBanSellerClick}
+                onViewDetails={handleViewSellerDetails}
               />
 
               {/* Pagination */}
@@ -469,6 +482,7 @@ export function AdminSellersWithTabsContent({
                 applications={applicationsResult.applications}
                 onUpdateStatus={handleUpdateApplicationStatusClick}
                 onBanApplicant={handleBanApplicantClick}
+                onViewDetails={handleViewApplicationDetails}
               />
 
               {/* Pagination */}

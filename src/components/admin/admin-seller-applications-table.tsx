@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
+  EyeIcon,
   FileText,
   PencilIcon,
   ShieldCheckIcon,
@@ -25,6 +26,7 @@ interface AdminSellerApplicationsTableProps {
   applications: AdminSellerApplication[];
   onUpdateStatus?: (application: AdminSellerApplication) => void;
   onBanApplicant?: (application: AdminSellerApplication) => void;
+  onViewDetails?: (application: AdminSellerApplication) => void;
 }
 
 function getStatusBadge(status: AdminSellerApplication["status"]) {
@@ -66,6 +68,7 @@ export function AdminSellerApplicationsTable({
   applications,
   onUpdateStatus,
   onBanApplicant,
+  onViewDetails,
 }: AdminSellerApplicationsTableProps): React.JSX.Element {
   return (
     <div className="rounded-xl border border-[var(--brand-sage)] bg-white overflow-hidden">
@@ -159,6 +162,19 @@ export function AdminSellerApplicationsTable({
                           {application.applicant.isBanned ? "Unban" : "Ban"}
                         </Button>
                       )}
+                    {onViewDetails && application.status === "approved" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={() => onViewDetails(application)}
+                        className="border-[var(--brand-pine)]/30 bg-white text-[var(--brand-pine)] hover:bg-[var(--brand-pine)]/10"
+                        aria-label={`View details for ${application.applicant.name}`}
+                      >
+                        <EyeIcon className="h-3 w-3" aria-hidden="true" />
+                        View Details
+                      </Button>
+                    )}
                   </div>
                 </TableCell>
                 <TableCell className="text-sm text-[var(--brand-charcoal)]/60">

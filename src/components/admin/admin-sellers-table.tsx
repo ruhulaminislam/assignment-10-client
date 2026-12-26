@@ -14,6 +14,7 @@ import {
   ShieldCheckIcon,
   ShieldOffIcon,
   BriefcaseIcon,
+  EyeIcon,
   PencilIcon,
 } from "lucide-react";
 import type { AdminSellerListItem } from "@/lib/api";
@@ -22,6 +23,7 @@ interface AdminSellersTableProps {
   sellers: AdminSellerListItem[];
   onUpdateStatus?: (seller: AdminSellerListItem) => void;
   onBanSeller?: (seller: AdminSellerListItem) => void;
+  onViewDetails?: (seller: AdminSellerListItem) => void;
 }
 
 function formatDate(isoString: string): string {
@@ -68,6 +70,7 @@ export function AdminSellersTable({
   sellers,
   onUpdateStatus,
   onBanSeller,
+  onViewDetails,
 }: AdminSellersTableProps): React.JSX.Element {
   return (
     <div className="rounded-xl border border-[var(--brand-sage)] bg-white overflow-hidden">
@@ -135,6 +138,19 @@ export function AdminSellersTable({
                     >
                       <PencilIcon className="h-3 w-3" aria-hidden="true" />
                       Update Status
+                    </Button>
+                  )}
+                  {onViewDetails && seller.sellerStatus === "approved" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => onViewDetails(seller)}
+                      className="border-[var(--brand-pine)]/30 bg-white text-[var(--brand-pine)] hover:bg-[var(--brand-pine)]/10"
+                      aria-label={`View details for ${seller.name}`}
+                    >
+                      <EyeIcon className="h-3 w-3" aria-hidden="true" />
+                      View Details
                     </Button>
                   )}
                 </div>

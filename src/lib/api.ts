@@ -624,6 +624,91 @@ export async function getMyListings(
   return parsed.data;
 }
 
+export async function getAdminSellerListings(
+  sellerId: string,
+  params: MyListingsQueryParams,
+  token: string,
+): Promise<PublicListingsResult> {
+  const queryParams = new URLSearchParams();
+
+  appendParam(queryParams, "status", params.status);
+  appendParam(queryParams, "page", params.page);
+  appendParam(queryParams, "limit", params.limit);
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${LISTINGS_PATH}/seller/${encodeURIComponent(sellerId)}?${queryString}`
+    : `${getApiBaseUrl()}${LISTINGS_PATH}/seller/${encodeURIComponent(sellerId)}`;
+
+  let response: Response;
+  try {
+    response = await fetch(requestUrl, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to view this seller's listings.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Seller not found.");
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Seller listings request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as ListingsResponse | null;
+
+  if (
+    !parsed ||
+    !parsed.success ||
+    !parsed.data ||
+    !Array.isArray(parsed.data.listings) ||
+    typeof parsed.data.total !== "number" ||
+    typeof parsed.data.page !== "number" ||
+    typeof parsed.data.totalPages !== "number"
+  ) {
+    throw new Error(
+      "Seller listings response was not in the expected format",
+    );
+  }
+
+  return parsed.data;
+}
+
 export async function getAdminListings(
   params: AdminListingsQueryParams,
   token: string,
@@ -2631,6 +2716,89 @@ export async function getSellerOrders(
     typeof parsed.data.totalPages !== "number"
   ) {
     throw new Error("Sales orders response was not in the expected format");
+  }
+
+  return parsed.data;
+}
+
+export async function getAdminSellerSales(
+  sellerId: string,
+  params: SalesOrdersQueryParams,
+  token: string,
+): Promise<SalesOrdersListResult> {
+  const queryParams = new URLSearchParams();
+
+  appendParam(queryParams, "status", params.status);
+  appendParam(queryParams, "page", params.page);
+  appendParam(queryParams, "limit", params.limit);
+
+  const queryString = queryParams.toString();
+  const requestUrl = queryString
+    ? `${getApiBaseUrl()}${ORDERS_PATH}/seller/${encodeURIComponent(sellerId)}?${queryString}`
+    : `${getApiBaseUrl()}${ORDERS_PATH}/seller/${encodeURIComponent(sellerId)}`;
+
+  let response: Response;
+  try {
+    response = await fetch(requestUrl, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to view this seller's sales.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Seller not found.");
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Seller sales request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as SalesOrdersListResponse | null;
+
+  if (
+    !parsed ||
+    !parsed.success ||
+    !parsed.data ||
+    !Array.isArray(parsed.data.orders) ||
+    typeof parsed.data.total !== "number" ||
+    typeof parsed.data.page !== "number" ||
+    typeof parsed.data.totalPages !== "number"
+  ) {
+    throw new Error("Seller sales response was not in the expected format");
   }
 
   return parsed.data;
