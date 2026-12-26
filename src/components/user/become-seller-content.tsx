@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { getMySellerApplication, type SellerApplication } from "@/lib/api";
 import { ApplySellerDialog } from "./apply-seller-dialog";
@@ -19,7 +20,35 @@ import {
   Loader2,
 } from "lucide-react";
 
+async function getSellerApplicationWithToken(): Promise<SellerApplication | null> {
+  const tokenResponse = (await authClient.$fetch("/token", {
+    method: "GET",
+  })) as {
+    data?: { token?: unknown } | null;
+    error?: { status?: number; message?: string } | null;
+  };
+
+  const tokenValue = tokenResponse.data?.token;
+  if (typeof tokenValue !== "string" || !tokenValue) {
+    throw new Error("Authentication token not available");
+  }
+
+  return getMySellerApplication(tokenValue);
+}
+
+async function isSellerSession(): Promise<boolean> {
+  const sessionResponse = (await authClient.$fetch("/get-session", {
+    method: "GET",
+  })) as {
+    data?: { user?: { role?: unknown } | null } | null;
+    error?: { status?: number; message?: string } | null;
+  };
+
+  return sessionResponse.data?.user?.role === "seller";
+}
+
 export function BecomeSellerContent(): React.JSX.Element {
+  const router = useRouter();
   const [application, setApplication] = useState<SellerApplication | null>(
     null,
   );
@@ -32,19 +61,7 @@ export function BecomeSellerContent(): React.JSX.Element {
     setError(null);
 
     try {
-      const tokenResponse = (await authClient.$fetch("/token", {
-        method: "GET",
-      })) as {
-        data?: { token?: unknown } | null;
-        error?: { status?: number; message?: string } | null;
-      };
-
-      const tokenValue = tokenResponse.data?.token;
-      if (typeof tokenValue !== "string" || !tokenValue) {
-        throw new Error("Authentication token not available");
-      }
-
-      const data = await getMySellerApplication(tokenValue);
+      const data = await getSellerApplicationWithToken();
       setApplication(data);
     } catch (err) {
       const message =
@@ -72,6 +89,67 @@ export function BecomeSellerContent(): React.JSX.Element {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (application?.status === "approved") {
+      let cancelled = false;
+
+      async function redirectApprovedSeller() {
+        try {
+          const isSeller = await isSellerSession();
+          if (!cancelled && isSeller) {
+            router.replace("/dashboard/seller");
+          }
+        } catch {
+          // Keep the approved application state if session verification fails.
+        }
+      }
+
+      void redirectApprovedSeller();
+
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (application?.status !== "pending") {
+      return;
+    }
+
+    let cancelled = false;
+    let isChecking = false;
+
+    const intervalId = window.setInterval(() => {
+      if (isChecking) {
+        return;
+      }
+
+      isChecking = true;
+
+      void (async () => {
+        try {
+          const data = await getSellerApplicationWithToken();
+          if (cancelled || !data) {
+            return;
+          }
+
+          if (data.status !== "pending") {
+            window.clearInterval(intervalId);
+            setApplication(data);
+          }
+        } catch {
+          // Ignore transient polling errors and keep the pending state visible.
+        } finally {
+          isChecking = false;
+        }
+      })();
+    }, 5000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [application?.status, router]);
 
   const handleSuccess = () => {
     fetchApplication();

@@ -18,7 +18,12 @@ export default async function UserDashboardLayout({
     image?: string | null;
     profileImage?: string | null;
     role?: string | null;
+    sellerStatus?: string | null;
   };
+
+  if (user.role === "seller" && user.sellerStatus === "approved") {
+    redirect("/dashboard/seller");
+  }
 
   if (user.role !== "user") {
     redirect("/unauthorized");
