@@ -8,6 +8,7 @@ import {
   CheckCircle2Icon,
   CheckIcon,
   ClockIcon,
+  DownloadIcon,
   HistoryIcon,
   ImageOffIcon,
   Loader2Icon,
@@ -27,6 +28,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { downloadOrderReceipt } from "@/lib/order-receipt";
 import type {
   OrderDetail,
   OrderDetailListing,
@@ -555,6 +557,19 @@ function OrderSummaryCard({
           </dd>
         </div>
       </dl>
+
+      {order.paymentStatus === "paid" ? (
+        <div className="mt-5 border-t border-[var(--brand-sage)]/70 pt-4">
+          <Button
+            type="button"
+            onClick={() => downloadOrderReceipt(order)}
+            className="h-11 w-full rounded-lg border border-[var(--brand-sage)] bg-white px-4 text-sm font-semibold text-[var(--brand-pine)] shadow-sm transition-all duration-150 hover:border-[var(--brand-pine)]/40 hover:bg-[var(--brand-sage)]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2 active:scale-[0.99]"
+          >
+            <DownloadIcon className="h-4 w-4" aria-hidden="true" />
+            Download Receipt
+          </Button>
+        </div>
+      ) : null}
 
       {order.status === "shipped" ? (
         <div className="mt-5 border-t border-[var(--brand-sage)]/70 pt-4">
