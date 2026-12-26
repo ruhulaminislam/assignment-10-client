@@ -14,6 +14,7 @@ import {
   SheetClose,
 } from "@/components/ui/sheet";
 import { authClient } from "@/lib/auth-client";
+import { NotificationBell } from "@/components/shared/notification-bell";
 import { ProfileDropdown } from "@/components/shared/profile-dropdown";
 
 interface NavLink {
@@ -130,6 +131,13 @@ export function Navbar(): React.JSX.Element {
           </div>
         </form>
 
+        {/* Notifications — shared across desktop and mobile */}
+        {!isPending && user ? (
+          <div className="ml-auto -mr-2 shrink-0 md:ml-0">
+            <NotificationBell />
+          </div>
+        ) : null}
+
         {/* Auth section — desktop */}
         <div className="hidden md:flex items-center gap-2 shrink-0">
           {!isPending &&
@@ -159,7 +167,12 @@ export function Navbar(): React.JSX.Element {
         </div>
 
         {/* Mobile: search icon + hamburger */}
-        <div className="flex items-center gap-2 ml-auto md:hidden">
+        <div
+          className={cn(
+            "flex items-center gap-2 md:hidden",
+            user ? "ml-0" : "ml-auto"
+          )}
+        >
           <button
             type="button"
             aria-label="Search listings"

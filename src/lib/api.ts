@@ -8,6 +8,7 @@ const PAYMENTS_PATH = "/api/v1/payments";
 const REVIEWS_PATH = "/api/v1/reviews";
 const WISHLIST_PATH = "/api/v1/wishlist";
 const ANALYTICS_PATH = "/api/v1/analytics";
+const NOTIFICATIONS_PATH = "/api/v1/notifications";
 
 export type ListingCondition =
   | "new"
@@ -4322,4 +4323,281 @@ export async function getAdminDashboardOverview(
   }
 
   return data;
+}
+
+export type NotificationType =
+  | "listing_approved"
+  | "listing_rejected"
+  | "seller_application_approved"
+  | "seller_application_rejected"
+  | "order_placed"
+  | "payment_success";
+
+export interface NotificationRecord {
+  _id: string;
+  recipientId: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  isRead: boolean;
+  readAt: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NotificationListResult {
+  notifications: NotificationRecord[];
+  unreadCount: number;
+}
+
+export interface MarkAllNotificationsReadResult {
+  modifiedCount: number;
+}
+
+function isNotificationRecord(value: unknown): value is NotificationRecord {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record._id === "string" &&
+    typeof record.recipientId === "string" &&
+    typeof record.type === "string" &&
+    typeof record.title === "string" &&
+    typeof record.message === "string" &&
+    typeof record.isRead === "boolean" &&
+    (record.readAt === null || typeof record.readAt === "string") &&
+    (record.metadata === null ||
+      (typeof record.metadata === "object" &&
+        !Array.isArray(record.metadata))) &&
+    typeof record.createdAt === "string" &&
+    typeof record.updatedAt === "string"
+  );
+}
+
+export async function getNotifications(
+  token: string,
+): Promise<NotificationListResult> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${NOTIFICATIONS_PATH}`, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage || "You do not have permission to view notifications.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Notifications request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as
+    | {
+        success?: boolean;
+        data?: {
+          notifications?: unknown;
+          unreadCount?: unknown;
+        };
+      }
+    | null;
+  const data = parsed?.data;
+
+  if (
+    !parsed?.success ||
+    !data ||
+    !Array.isArray(data.notifications) ||
+    !data.notifications.every(isNotificationRecord) ||
+    typeof data.unreadCount !== "number"
+  ) {
+    throw new Error("Notifications response was not in the expected format");
+  }
+
+  return {
+    notifications: data.notifications as NotificationRecord[],
+    unreadCount: data.unreadCount,
+  };
+}
+
+export async function markNotificationAsRead(
+  notificationId: string,
+  token: string,
+): Promise<NotificationRecord> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${NOTIFICATIONS_PATH}/${encodeURIComponent(notificationId)}/read`,
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to update this notification.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Notification not found.");
+    }
+    if (response.status === 400) {
+      throw new Error(backendMessage || "Invalid notification ID.");
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Marking notification as read failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as
+    | {
+        success?: boolean;
+        data?: { notification?: unknown };
+      }
+    | null;
+  const notification = parsed?.data?.notification;
+
+  if (!parsed?.success || !isNotificationRecord(notification)) {
+    throw new Error(
+      "Mark notification as read response was not in the expected format",
+    );
+  }
+
+  return notification;
+}
+
+export async function markAllNotificationsAsRead(
+  token: string,
+): Promise<MarkAllNotificationsReadResult> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${NOTIFICATIONS_PATH}/read-all`, {
+      method: "PATCH",
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to update notifications.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Marking all notifications as read failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as
+    | {
+        success?: boolean;
+        data?: { modifiedCount?: unknown };
+      }
+    | null;
+
+  if (
+    !parsed?.success ||
+    !parsed.data ||
+    typeof parsed.data.modifiedCount !== "number"
+  ) {
+    throw new Error(
+      "Mark all notifications as read response was not in the expected format",
+    );
+  }
+
+  return { modifiedCount: parsed.data.modifiedCount };
 }

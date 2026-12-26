@@ -6,6 +6,7 @@ import Link from "next/link";
 import { MenuIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getDashboardPath } from "@/lib/auth-routes";
+import { NotificationBell } from "@/components/shared/notification-bell";
 
 interface DashboardHeaderProps {
   /** User to display in the right-hand avatar area. */
@@ -61,8 +62,9 @@ export function DashboardHeader({
         ) : null}
       </div>
 
-      {/* Right: user avatar + name */}
+      {/* Right: notifications + user avatar + name */}
       <div className="flex shrink-0 items-center gap-3">
+        <NotificationBell />
         <div className="hidden sm:flex flex-col items-end leading-none">
           <span className="text-sm font-semibold text-[var(--brand-charcoal)] truncate max-w-[12rem]">
             {user.name}
