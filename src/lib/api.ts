@@ -111,6 +111,12 @@ interface ListingsResponse {
   data?: PublicListingsResult;
 }
 
+interface FeaturedListingsResponse {
+  success: boolean;
+  message?: string;
+  data?: PublicListing[];
+}
+
 interface ListingDetailResponse {
   success: boolean;
   message?: string;
@@ -515,6 +521,26 @@ export async function getListings(
     typeof body.data.totalPages !== "number"
   ) {
     throw new Error("Listings response was not in the expected format");
+  }
+
+  return body.data;
+}
+
+export async function getFeaturedListings(): Promise<PublicListing[]> {
+  const response = await fetch(`${getApiBaseUrl()}${LISTINGS_PATH}/featured`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Featured listings request failed with status ${response.status}`,
+    );
+  }
+
+  const body = (await response.json()) as FeaturedListingsResponse;
+
+  if (!body.success || !Array.isArray(body.data)) {
+    throw new Error("Featured listings response was not in the expected format");
   }
 
   return body.data;
