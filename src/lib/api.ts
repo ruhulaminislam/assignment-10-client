@@ -1893,6 +1893,7 @@ export interface AdminSellerApplication {
     _id: string;
     name: string;
     email: string;
+    isBanned: boolean;
   };
 }
 

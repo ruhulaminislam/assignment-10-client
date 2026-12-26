@@ -21,6 +21,7 @@ import type { AdminSellerListItem } from "@/lib/api";
 interface AdminSellersTableProps {
   sellers: AdminSellerListItem[];
   onUpdateStatus?: (seller: AdminSellerListItem) => void;
+  onBanSeller?: (seller: AdminSellerListItem) => void;
 }
 
 function formatDate(isoString: string): string {
@@ -66,6 +67,7 @@ function getStatusBadge(status: string): React.JSX.Element {
 export function AdminSellersTable({
   sellers,
   onUpdateStatus,
+  onBanSeller,
 }: AdminSellersTableProps): React.JSX.Element {
   return (
     <div className="rounded-xl border border-[var(--brand-sage)] bg-white overflow-hidden">
@@ -138,17 +140,46 @@ export function AdminSellersTable({
                 </div>
               </TableCell>
               <TableCell className="text-center">
-                {seller.isBanned ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-700">
-                    <ShieldOffIcon className="h-3 w-3" aria-hidden="true" />
-                    Banned
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700">
-                    <ShieldCheckIcon className="h-3 w-3" aria-hidden="true" />
-                    Active
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {seller.isBanned ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-700">
+                      <ShieldOffIcon className="h-3 w-3" aria-hidden="true" />
+                      Banned
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                      <ShieldCheckIcon className="h-3 w-3" aria-hidden="true" />
+                      Active
+                    </span>
+                  )}
+                  {onBanSeller && seller.sellerStatus === "approved" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => onBanSeller(seller)}
+                      className={
+                        seller.isBanned
+                          ? "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"
+                          : "border-red-200 bg-white text-red-700 hover:bg-red-50"
+                      }
+                      aria-label={`${seller.isBanned ? "Unban" : "Ban"} ${seller.name}`}
+                    >
+                      {seller.isBanned ? (
+                        <ShieldCheckIcon
+                          className="h-3 w-3"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <ShieldOffIcon
+                          className="h-3 w-3"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {seller.isBanned ? "Unban" : "Ban"}
+                    </Button>
+                  )}
+                </div>
               </TableCell>
               <TableCell className="text-center text-[var(--brand-charcoal)]/60 text-sm">
                 {formatDate(seller.createdAt)}

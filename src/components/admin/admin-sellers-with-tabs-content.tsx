@@ -23,6 +23,7 @@ import { AdminSellerApplicationsFilter } from "./admin-seller-applications-filte
 import { AdminSellerApplicationsPagination } from "./admin-seller-applications-pagination";
 import { UpdateSellerStatusDialog } from "./update-seller-status-dialog";
 import { UpdateSellerApplicationStatusDialog } from "./update-seller-application-status-dialog";
+import { BanUserDialog, type BanUserTarget } from "./ban-user-dialog";
 import { Button } from "@/components/ui/button";
 import { Store, FileText } from "lucide-react";
 
@@ -92,6 +93,11 @@ export function AdminSellersWithTabsContent({
     useState(false);
   const [applicationStatusDialogKey, setApplicationStatusDialogKey] =
     useState(0);
+  const [banDialogTarget, setBanDialogTarget] = useState<BanUserTarget | null>(
+    null,
+  );
+  const [isBanDialogOpen, setIsBanDialogOpen] = useState(false);
+  const [banDialogKey, setBanDialogKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -195,6 +201,28 @@ export function AdminSellersWithTabsContent({
     setSelectedApplication(application);
     setApplicationStatusDialogKey((current) => current + 1);
     setIsApplicationStatusDialogOpen(true);
+  };
+
+  const handleBanSellerClick = (seller: AdminSellerListItem) => {
+    setBanDialogTarget({
+      _id: seller._id,
+      name: seller.name,
+      email: seller.email,
+      isBanned: seller.isBanned,
+    });
+    setBanDialogKey((current) => current + 1);
+    setIsBanDialogOpen(true);
+  };
+
+  const handleBanApplicantClick = (application: AdminSellerApplication) => {
+    setBanDialogTarget({
+      _id: application.applicant._id,
+      name: application.applicant.name,
+      email: application.applicant.email,
+      isBanned: application.applicant.isBanned,
+    });
+    setBanDialogKey((current) => current + 1);
+    setIsBanDialogOpen(true);
   };
 
   if (isLoading) {
@@ -338,6 +366,7 @@ export function AdminSellersWithTabsContent({
               <AdminSellersTable
                 sellers={sellersResult.sellers}
                 onUpdateStatus={handleUpdateStatusClick}
+                onBanSeller={handleBanSellerClick}
               />
 
               {/* Pagination */}
@@ -358,6 +387,15 @@ export function AdminSellersWithTabsContent({
             onOpenChange={setIsStatusDialogOpen}
             onSuccess={handleStatusUpdateSuccess}
             seller={selectedSeller}
+          />
+
+          {/* Ban/Unban Seller Dialog */}
+          <BanUserDialog
+            key={banDialogKey}
+            open={isBanDialogOpen}
+            onOpenChange={setIsBanDialogOpen}
+            onSuccess={handleStatusUpdateSuccess}
+            user={banDialogTarget}
           />
         </div>
       </div>
@@ -430,6 +468,7 @@ export function AdminSellersWithTabsContent({
               <AdminSellerApplicationsTable
                 applications={applicationsResult.applications}
                 onUpdateStatus={handleUpdateApplicationStatusClick}
+                onBanApplicant={handleBanApplicantClick}
               />
 
               {/* Pagination */}
@@ -451,6 +490,15 @@ export function AdminSellersWithTabsContent({
             onOpenChange={setIsApplicationStatusDialogOpen}
             onSuccess={handleStatusUpdateSuccess}
             application={selectedApplication}
+          />
+
+          {/* Ban/Unban Seller Dialog */}
+          <BanUserDialog
+            key={banDialogKey}
+            open={isBanDialogOpen}
+            onOpenChange={setIsBanDialogOpen}
+            onSuccess={handleStatusUpdateSuccess}
+            user={banDialogTarget}
           />
         </div>
       </div>

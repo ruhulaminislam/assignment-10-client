@@ -16,12 +16,15 @@ import {
   XCircle,
   FileText,
   PencilIcon,
+  ShieldCheckIcon,
+  ShieldOffIcon,
 } from "lucide-react";
 import type { AdminSellerApplication } from "@/lib/api";
 
 interface AdminSellerApplicationsTableProps {
   applications: AdminSellerApplication[];
   onUpdateStatus?: (application: AdminSellerApplication) => void;
+  onBanApplicant?: (application: AdminSellerApplication) => void;
 }
 
 function getStatusBadge(status: AdminSellerApplication["status"]) {
@@ -62,6 +65,7 @@ function getStatusBadge(status: AdminSellerApplication["status"]) {
 export function AdminSellerApplicationsTable({
   applications,
   onUpdateStatus,
+  onBanApplicant,
 }: AdminSellerApplicationsTableProps): React.JSX.Element {
   return (
     <div className="rounded-xl border border-[var(--brand-sage)] bg-white overflow-hidden">
@@ -125,6 +129,36 @@ export function AdminSellerApplicationsTable({
                         Update Status
                       </Button>
                     )}
+                    {onBanApplicant &&
+                      application.status === "approved" && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          onClick={() => onBanApplicant(application)}
+                          className={
+                            application.applicant.isBanned
+                              ? "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"
+                              : "border-red-200 bg-white text-red-700 hover:bg-red-50"
+                          }
+                          aria-label={`${
+                            application.applicant.isBanned ? "Unban" : "Ban"
+                          } ${application.applicant.name}`}
+                        >
+                          {application.applicant.isBanned ? (
+                            <ShieldCheckIcon
+                              className="h-3 w-3"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <ShieldOffIcon
+                              className="h-3 w-3"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {application.applicant.isBanned ? "Unban" : "Ban"}
+                        </Button>
+                      )}
                   </div>
                 </TableCell>
                 <TableCell className="text-sm text-[var(--brand-charcoal)]/60">
