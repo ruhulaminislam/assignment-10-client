@@ -22,6 +22,89 @@ const IMPORTANT_LINKS: FooterLink[] = [
   { href: "/terms", label: "Terms" },
 ];
 
+function FacebookIcon(): React.JSX.Element {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-[18px] w-[18px]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+    </svg>
+  );
+}
+
+function InstagramIcon(): React.JSX.Element {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-[18px] w-[18px]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+
+function XIcon(): React.JSX.Element {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-[18px] w-[18px]"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" />
+    </svg>
+  );
+}
+
+function LinkedInIcon(): React.JSX.Element {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-[18px] w-[18px]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z" />
+      <rect width="4" height="12" x="2" y="9" />
+      <circle cx="4" cy="4" r="2" />
+    </svg>
+  );
+}
+
+interface SocialLink {
+  href: string;
+  label: string;
+  Icon: () => React.JSX.Element;
+}
+
+// Official Bechedaw.com profile URLs are not available in the project yet.
+// Replace these platform URLs with the real profile links once confirmed.
+const SOCIAL_LINKS: SocialLink[] = [
+  { href: "https://www.facebook.com/", label: "Facebook", Icon: FacebookIcon },
+  { href: "https://www.instagram.com/", label: "Instagram", Icon: InstagramIcon },
+  { href: "https://x.com/", label: "X", Icon: XIcon },
+  { href: "https://www.linkedin.com/", label: "LinkedIn", Icon: LinkedInIcon },
+];
+
 const FOOTER_LINK_CLASSES =
   "inline-flex min-h-11 items-center rounded-sm text-sm text-[var(--brand-ivory)]/80 transition-colors duration-150 hover:text-[var(--brand-ivory)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-champagne)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pine)]";
 
@@ -78,6 +161,27 @@ export function Footer(): React.JSX.Element {
               <Link href="/contact" className={`${FOOTER_LINK_CLASSES} mt-1`}>
                 Contact Us
               </Link>
+            </div>
+
+            <div className="mt-6">
+              <h2 className={FOOTER_HEADING_CLASSES}>Follow Us</h2>
+              <nav aria-label="Social media" className="mt-3">
+                <ul className="flex flex-wrap items-center gap-2">
+                  {SOCIAL_LINKS.map(({ href, label, Icon }) => (
+                    <li key={label}>
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Bechedaw on ${label}`}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--brand-ivory)]/15 bg-[var(--brand-ivory)]/5 text-[var(--brand-ivory)]/80 transition-colors duration-150 hover:border-[var(--brand-champagne)] hover:bg-[var(--brand-champagne)]/15 hover:text-[var(--brand-ivory)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-champagne)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pine)]"
+                      >
+                        <Icon />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
             </div>
           </div>
 
