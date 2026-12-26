@@ -13,6 +13,12 @@ import {
   SheetTitle,
   SheetClose,
 } from "@/components/ui/sheet";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { authClient } from "@/lib/auth-client";
 import { NotificationBell } from "@/components/shared/notification-bell";
 import { ProfileDropdown } from "@/components/shared/profile-dropdown";
@@ -40,6 +46,7 @@ export function Navbar(): React.JSX.Element {
   };
   const user = session?.user;
   const [searchQuery, setSearchQuery] = React.useState<string>("");
+  const [searchOpen, setSearchOpen] = React.useState<boolean>(false);
   const [mobileOpen, setMobileOpen] = React.useState<boolean>(false);
 
   function handleSearchSubmit(e: React.FormEvent<HTMLFormElement>): void {
@@ -50,11 +57,12 @@ export function Navbar(): React.JSX.Element {
     } else {
       router.push("/listings");
     }
+    setSearchOpen(false);
   }
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[var(--brand-ivory)] border-b border-[var(--brand-sage)] shadow-sm">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 md:gap-1.5 lg:gap-3 lg:px-8 xl:gap-4">
 
         {/* Logo + site name */}
         <Link
@@ -69,16 +77,16 @@ export function Navbar(): React.JSX.Element {
             <ShoppingBagIcon className="h-4 w-4" />
           </span>
           <span
-            className="text-lg font-bold tracking-tight text-[var(--brand-pine)]"
+            className="text-lg font-bold tracking-tight text-[var(--brand-pine)] md:text-base lg:text-lg"
             style={{ fontFamily: "var(--font-heading)" }}
           >
             Bechedaw<span className="text-[var(--brand-copper)]">.com</span>
           </span>
         </Link>
 
-        {/* Desktop nav links */}
+        {/* Main nav links — visible from tablet up */}
         <nav
-          className="hidden lg:flex items-center gap-1 ml-6"
+          className="ml-1 hidden shrink-0 items-center gap-0.5 md:flex lg:ml-3 xl:ml-6 xl:gap-1"
           aria-label="Main navigation"
         >
           {NAV_LINKS.map(({ href, label }) => (
@@ -86,7 +94,7 @@ export function Navbar(): React.JSX.Element {
               key={href}
               href={href}
               className={cn(
-                "px-3 py-1.5 rounded-md text-sm font-medium transition-colors duration-150",
+                "whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs font-medium transition-colors duration-150 lg:px-2 lg:text-sm xl:px-3",
                 "text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] hover:text-[var(--brand-pine)]",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)]",
                 pathname === href &&
@@ -99,11 +107,64 @@ export function Navbar(): React.JSX.Element {
           ))}
         </nav>
 
-        {/* Search bar — desktop */}
+        {/* Search bar — tablet: collapsed into expandable icon */}
+        <div className="ml-auto hidden shrink-0 md:flex lg:hidden">
+          <Popover open={searchOpen} onOpenChange={setSearchOpen}>
+            <PopoverTrigger
+              type="button"
+              aria-label="Search listings"
+              className={cn(
+                "flex h-9 w-9 items-center justify-center rounded-md",
+                "text-[var(--brand-charcoal)] hover:bg-[var(--brand-sage)] transition-colors duration-150",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)]",
+                "data-popup-open:bg-[var(--brand-sage)]"
+              )}
+            >
+              <SearchIcon className="h-5 w-5" aria-hidden="true" />
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              side="bottom"
+              sideOffset={8}
+              className="w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[var(--brand-sage)] bg-white p-3 text-[var(--brand-charcoal)] shadow-xl shadow-[var(--brand-charcoal)]/10"
+            >
+              <PopoverTitle className="sr-only">Search listings</PopoverTitle>
+              <form onSubmit={handleSearchSubmit} role="search">
+                <label htmlFor="navbar-search-collapsed" className="sr-only">
+                  Search listings
+                </label>
+                <div className="relative w-full">
+                  <SearchIcon
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--brand-charcoal)]/50"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="navbar-search-collapsed"
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setSearchQuery(e.target.value)
+                    }
+                    placeholder="Search listings…"
+                    autoFocus
+                    className={cn(
+                      "h-9 w-full rounded-lg border border-[var(--brand-sage)] bg-white pl-9 pr-3",
+                      "text-sm text-[var(--brand-charcoal)] placeholder:text-[var(--brand-charcoal)]/40",
+                      "transition-colors duration-150",
+                      "focus:outline-none focus:border-[var(--brand-pine)] focus:ring-2 focus:ring-[var(--brand-pine)]/20"
+                    )}
+                  />
+                </div>
+              </form>
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        {/* Search bar — laptop and desktop */}
         <form
           onSubmit={handleSearchSubmit}
           role="search"
-          className="hidden md:flex flex-1 items-center max-w-sm ml-auto"
+          className="ml-auto hidden min-w-36 max-w-[11rem] flex-1 items-center lg:flex xl:max-w-sm"
         >
           <label htmlFor="navbar-search" className="sr-only">
             Search listings
@@ -133,7 +194,7 @@ export function Navbar(): React.JSX.Element {
 
         {/* Notifications — shared across desktop and mobile */}
         {!isPending && user ? (
-          <div className="ml-auto -mr-2 shrink-0 md:ml-0">
+          <div className="ml-auto -mr-2 shrink-0 md:ml-0 md:mr-0 xl:-mr-2">
             <NotificationBell />
           </div>
         ) : null}
