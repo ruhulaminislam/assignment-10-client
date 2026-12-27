@@ -40,6 +40,8 @@ interface AdminOrderDetailsProps {
   paymentLookupError?: string | null;
   onRefund?: () => void;
   onRetryPaymentLookup?: () => void;
+  canCancel?: boolean;
+  onCancel?: () => void;
 }
 
 const CARD_CLASS_NAME =
@@ -537,12 +539,16 @@ function OrderSummaryCard({
   paymentLookupError,
   onRefund,
   onRetryPaymentLookup,
+  canCancel,
+  onCancel,
 }: {
   order: OrderDetail;
   canRefund: boolean;
   paymentLookupError: string | null;
   onRefund?: () => void;
   onRetryPaymentLookup?: () => void;
+  canCancel: boolean;
+  onCancel?: () => void;
 }): React.JSX.Element {
   return (
     <section
@@ -634,6 +640,30 @@ function OrderSummaryCard({
                 Refund Payment
               </Button>
             )}
+          </div>
+        </div>
+      ) : null}
+
+      {order.status === "pending" || order.status === "confirmed" ? (
+        <div className="mt-5 border-t border-[var(--brand-sage)]/70 pt-4">
+          <div className="rounded-xl border border-red-200 bg-red-50/70 p-4">
+            <p className="text-sm font-semibold text-[var(--brand-charcoal)]">
+              Cancel Order
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--brand-charcoal)]/65">
+              Cancel this order before it is shipped. The order status will be
+              updated to cancelled.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              disabled={!canCancel || !onCancel}
+              className="mt-3 h-10 w-full rounded-lg border-red-200 bg-white text-sm font-semibold text-red-700 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+            >
+              <XCircleIcon className="h-4 w-4" aria-hidden="true" />
+              Cancel Order
+            </Button>
           </div>
         </div>
       ) : null}
@@ -848,6 +878,8 @@ export function AdminOrderDetails({
   paymentLookupError = null,
   onRefund,
   onRetryPaymentLookup,
+  canCancel = false,
+  onCancel,
 }: AdminOrderDetailsProps): React.JSX.Element {
   return (
     <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-6">
@@ -871,6 +903,8 @@ export function AdminOrderDetails({
             paymentLookupError={paymentLookupError}
             onRefund={onRefund}
             onRetryPaymentLookup={onRetryPaymentLookup}
+            canCancel={canCancel}
+            onCancel={onCancel}
           />
         </div>
         <div className="order-4">

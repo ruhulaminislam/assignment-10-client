@@ -29,6 +29,7 @@ import type {
 interface AdminOrdersTableProps {
   orders: AdminOrderListItem[];
   onViewDetails: (orderId: string) => void;
+  onCancelOrder: (order: AdminOrderListItem) => void;
 }
 
 const SKELETON_ROWS = 6;
@@ -175,6 +176,7 @@ function getPaymentStatusBadge(
 export function AdminOrdersTable({
   orders,
   onViewDetails,
+  onCancelOrder,
 }: AdminOrdersTableProps): React.JSX.Element {
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--brand-sage)] bg-white shadow-sm">
@@ -315,15 +317,29 @@ export function AdminOrdersTable({
                   {formatDate(order.createdAt)}
                 </TableCell>
                 <TableCell className="sticky right-0 z-10 border-l border-[var(--brand-sage)] bg-white px-4 py-3.5 text-right align-top shadow-[-8px_0_12px_-12px_rgba(24,61,51,0.35)] transition-colors group-hover:bg-[#FCFDFC]">
-                  <button
-                    type="button"
-                    onClick={() => onViewDetails(order._id)}
-                    aria-label={`View details for order ${order._id}`}
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[var(--brand-sage)] bg-white px-2.5 text-xs font-medium text-[var(--brand-charcoal)] transition-colors duration-150 hover:border-[var(--brand-pine)]/40 hover:bg-[var(--brand-sage)]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2"
-                  >
-                    <EyeIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    View Details
-                  </button>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onViewDetails(order._id)}
+                      aria-label={`View details for order ${order._id}`}
+                      className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[var(--brand-sage)] bg-white px-2.5 text-xs font-medium text-[var(--brand-charcoal)] transition-colors duration-150 hover:border-[var(--brand-pine)]/40 hover:bg-[var(--brand-sage)]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2"
+                    >
+                      <EyeIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      View Details
+                    </button>
+                    {(order.status === "pending" ||
+                      order.status === "confirmed") && (
+                      <button
+                        type="button"
+                        onClick={() => onCancelOrder(order)}
+                        aria-label={`Cancel order ${order._id}`}
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 text-xs font-medium text-red-700 transition-colors duration-150 hover:border-red-300 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+                      >
+                        <XCircleIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        Cancel Order
+                      </button>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             );

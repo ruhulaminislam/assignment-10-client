@@ -3302,6 +3302,80 @@ export async function markOrderAsDelivered(
   }
 }
 
+export async function cancelOrder(
+  orderId: string,
+  token: string,
+): Promise<void> {
+  if (!orderId) {
+    throw new Error("Order ID is required");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}${ORDERS_PATH}/${encodeURIComponent(orderId)}/status`,
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status: "cancelled" }),
+      },
+    );
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage || "You do not have permission to cancel this order.",
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(backendMessage || "Order not found.");
+    }
+    if (response.status === 400) {
+      throw new Error(backendMessage || "This order cannot be cancelled.");
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Order cancellation failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as OrderStatusUpdateResponse | null;
+  if (!parsed || parsed.success !== true) {
+    throw new Error(
+      "Order cancellation response was not in the expected format",
+    );
+  }
+}
+
 export async function getOrderById(
   orderId: string,
   token: string,

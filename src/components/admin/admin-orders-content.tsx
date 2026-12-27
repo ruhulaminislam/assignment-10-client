@@ -11,6 +11,7 @@ import {
 import { authClient } from "@/lib/auth-client";
 import {
   getAdminOrders,
+  type AdminOrderListItem,
   type AdminOrdersListResult,
   type AdminOrdersQueryParams,
   type OrderPaymentStatus,
@@ -24,6 +25,7 @@ import {
 } from "./admin-orders-table";
 import { AdminOrdersPagination } from "./admin-orders-pagination";
 import { AdminOrderDetailsDialog } from "./admin-order-details-dialog";
+import { CancelOrderDialog } from "./cancel-order-dialog";
 
 interface AdminOrdersContentProps {
   searchParams: {
@@ -131,6 +133,8 @@ export function AdminOrdersContent({
   const [isLoading, setIsLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [orderToCancel, setOrderToCancel] =
+    useState<AdminOrderListItem | null>(null);
 
   const search = searchParams.search?.trim() || undefined;
   const status = parseOrderStatus(searchParams.status);
@@ -343,6 +347,7 @@ export function AdminOrdersContent({
         <AdminOrdersTable
           orders={result.orders}
           onViewDetails={setSelectedOrderId}
+          onCancelOrder={setOrderToCancel}
         />
 
         {result.totalPages > 1 && (
@@ -380,6 +385,18 @@ export function AdminOrdersContent({
           }
         }}
         orderId={selectedOrderId}
+        onOrderCancelled={handleRetry}
+      />
+      <CancelOrderDialog
+        key={orderToCancel?._id ?? "none"}
+        open={orderToCancel !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setOrderToCancel(null);
+          }
+        }}
+        order={orderToCancel}
+        onSuccess={handleRetry}
       />
     </div>
   );

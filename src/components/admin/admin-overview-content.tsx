@@ -256,9 +256,7 @@ export function AdminOverviewContent(): React.JSX.Element {
   }
 
   const totalSellersCount =
-    data.totalSellers.pending +
-    data.totalSellers.approved +
-    data.totalSellers.rejected;
+    data.totalSellers.pending + data.totalSellers.approved;
   const totalListingsCount =
     data.totalListings.active +
     data.totalListings.pending +

@@ -44,11 +44,13 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RefundOrderDialog } from "./refund-order-dialog";
+import { CancelOrderDialog } from "./cancel-order-dialog";
 
 interface AdminOrderDetailsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   orderId: string | null;
+  onOrderCancelled?: () => void;
 }
 
 const CARD_CLASS_NAME =
@@ -658,6 +660,7 @@ export function AdminOrderDetailsDialog({
   open,
   onOpenChange,
   orderId,
+  onOrderCancelled,
 }: AdminOrderDetailsDialogProps): React.JSX.Element | null {
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [payments, setPayments] = useState<AdminPaymentListItem[]>([]);
@@ -667,6 +670,7 @@ export function AdminOrderDetailsDialog({
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [isRefundDialogOpen, setIsRefundDialogOpen] = useState(false);
+  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!open || !orderId) {
@@ -773,6 +777,13 @@ export function AdminOrderDetailsDialog({
     order !== null &&
     order.paymentStatus === "paid" &&
     paidPaymentId !== null &&
+    !isLoading &&
+    !error &&
+    !isNotFound;
+
+  const canCancel =
+    order !== null &&
+    (order.status === "pending" || order.status === "confirmed") &&
     !isLoading &&
     !error &&
     !isNotFound;
@@ -941,6 +952,7 @@ export function AdminOrderDetailsDialog({
         onOpenChange={(nextOpen) => {
           if (!nextOpen) {
             setIsRefundDialogOpen(false);
+            setIsCancelDialogOpen(false);
             onOpenChange(false);
           }
         }}
@@ -962,16 +974,29 @@ export function AdminOrderDetailsDialog({
           {renderBody()}
 
           <DialogFooter className="sm:justify-between">
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={!canRefund}
-              onClick={() => setIsRefundDialogOpen(true)}
-              className="border-red-200 bg-red-600 text-white hover:bg-red-700 hover:text-white disabled:opacity-50"
-            >
-              <RotateCcwIcon className="h-4 w-4" aria-hidden="true" />
-              Refund
-            </Button>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={!canRefund}
+                onClick={() => setIsRefundDialogOpen(true)}
+                className="border-red-200 bg-red-600 text-white hover:bg-red-700 hover:text-white disabled:opacity-50"
+              >
+                <RotateCcwIcon className="h-4 w-4" aria-hidden="true" />
+                Refund
+              </Button>
+              {canCancel ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsCancelDialogOpen(true)}
+                  className="border-red-200 bg-white text-red-700 hover:bg-red-50 hover:text-red-700"
+                >
+                  <XCircleIcon className="h-4 w-4" aria-hidden="true" />
+                  Cancel Order
+                </Button>
+              ) : null}
+            </div>
             <Button
               type="button"
               variant="outline"
@@ -989,6 +1014,16 @@ export function AdminOrderDetailsDialog({
         order={order}
         paymentId={paidPaymentId}
         onSuccess={() => setReloadKey((current) => current + 1)}
+      />
+      <CancelOrderDialog
+        key={`${order?._id ?? orderId}-${order?.status ?? "none"}-cancel`}
+        open={isCancelDialogOpen}
+        onOpenChange={setIsCancelDialogOpen}
+        order={order}
+        onSuccess={() => {
+          setReloadKey((current) => current + 1);
+          onOrderCancelled?.();
+        }}
       />
     </>
   );

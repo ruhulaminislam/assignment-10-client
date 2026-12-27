@@ -15,6 +15,7 @@ import {
   AdminOrderDetailsSkeleton,
 } from "./admin-order-details";
 import { RefundOrderDialog } from "./refund-order-dialog";
+import { CancelOrderDialog } from "./cancel-order-dialog";
 
 interface AdminOrderDetailsContentProps {
   orderId: string;
@@ -33,6 +34,7 @@ export function AdminOrderDetailsContent({
     null,
   );
   const [isRefundDialogOpen, setIsRefundDialogOpen] = useState(false);
+  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -220,6 +222,8 @@ export function AdminOrderDetailsContent({
         paymentLookupError={paymentLookupError}
         onRefund={() => setIsRefundDialogOpen(true)}
         onRetryPaymentLookup={handleRetry}
+        canCancel={order.status === "pending" || order.status === "confirmed"}
+        onCancel={() => setIsCancelDialogOpen(true)}
       />
       <RefundOrderDialog
         key={`${order._id}-${paymentId ?? "none"}`}
@@ -227,6 +231,13 @@ export function AdminOrderDetailsContent({
         onOpenChange={setIsRefundDialogOpen}
         order={order}
         paymentId={paymentId}
+        onSuccess={handleRetry}
+      />
+      <CancelOrderDialog
+        key={`${order._id}-${order.status}-cancel`}
+        open={isCancelDialogOpen}
+        onOpenChange={setIsCancelDialogOpen}
+        order={order}
         onSuccess={handleRetry}
       />
     </>
