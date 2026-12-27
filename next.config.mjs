@@ -2,16 +2,15 @@
 const nextConfig = {
   /* config options here */
     images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
-        port: '',
-        pathname: '**',
-        search: '',
-      },
-    ],
-  },
+  remotePatterns: [
+    {
+      protocol: 'https',
+      hostname: '**',
+      port: '',
+      pathname: '**',
+    },
+  ],
+},
   cacheComponents: false,
   partialPrefetching: false,
   reactCompiler: true,
