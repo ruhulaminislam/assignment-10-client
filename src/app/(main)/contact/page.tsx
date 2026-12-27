@@ -1,6 +1,12 @@
 import Link from "next/link";
-import { MessageSquareIcon, AlertCircleIcon } from "lucide-react";
+import {
+  MailIcon,
+  MapPinIcon,
+  MessageSquareIcon,
+  PhoneIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DEMO_CONTACT } from "@/lib/demo-contact";
 
 export const metadata = {
   title: "Contact Us | Bechedaw.com",
@@ -29,24 +35,67 @@ export default function ContactPage(): React.JSX.Element {
         </div>
       </section>
 
-      {/* Contact Information Notice */}
+      {/* Contact Information */}
       <section className="py-12 sm:py-16">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 sm:p-8 flex gap-4">
-            <AlertCircleIcon className="h-6 w-6 text-blue-600 flex-shrink-0 mt-0.5" />
-            <div>
+          <div className="bg-white border border-[var(--brand-sage)] rounded-lg p-6 sm:p-8 shadow-sm">
+            <div className="flex flex-wrap items-center gap-3 mb-2">
               <h2
-                className="text-lg font-semibold mb-2"
-                style={{ color: "var(--brand-charcoal)" }}
+                className="text-2xl sm:text-3xl font-bold"
+                style={{ fontFamily: "var(--font-heading)", color: "var(--brand-charcoal)" }}
               >
-                Contact Details Coming Soon
+                Contact Information
               </h2>
-              <p className="text-[var(--brand-charcoal)]/80">
-                We're currently setting up our communication channels. In the meantime, please use
-                the contact form below to send us your message, and we'll get back to you as soon as
-                possible.
-              </p>
+              <span className="rounded-full bg-[var(--brand-sage)]/60 px-2.5 py-1 text-xs font-semibold text-[var(--brand-pine)]">
+                Demo details
+              </span>
             </div>
+            <p className="text-[var(--brand-charcoal)]/70">
+              These are placeholder contact details for this demo project. Please replace them with
+              real contact information before launch.
+            </p>
+
+            <dl className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div className="rounded-lg border border-[var(--brand-sage)] bg-[var(--brand-ivory)]/50 p-4">
+                <dt className="flex items-center gap-2 text-sm font-semibold text-[var(--brand-pine)]">
+                  <MailIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Email
+                </dt>
+                <dd className="mt-2 text-sm text-[var(--brand-charcoal)]/80">
+                  <a
+                    href={`mailto:${DEMO_CONTACT.email}`}
+                    className="break-all rounded-sm transition-colors duration-150 hover:text-[var(--brand-pine)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2"
+                  >
+                    {DEMO_CONTACT.email}
+                  </a>
+                </dd>
+              </div>
+
+              <div className="rounded-lg border border-[var(--brand-sage)] bg-[var(--brand-ivory)]/50 p-4">
+                <dt className="flex items-center gap-2 text-sm font-semibold text-[var(--brand-pine)]">
+                  <PhoneIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Phone
+                </dt>
+                <dd className="mt-2 text-sm text-[var(--brand-charcoal)]/80">
+                  <a
+                    href={DEMO_CONTACT.phoneHref}
+                    className="rounded-sm transition-colors duration-150 hover:text-[var(--brand-pine)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2"
+                  >
+                    {DEMO_CONTACT.phone}
+                  </a>
+                </dd>
+              </div>
+
+              <div className="rounded-lg border border-[var(--brand-sage)] bg-[var(--brand-ivory)]/50 p-4">
+                <dt className="flex items-center gap-2 text-sm font-semibold text-[var(--brand-pine)]">
+                  <MapPinIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Address
+                </dt>
+                <dd className="mt-2 text-sm leading-relaxed text-[var(--brand-charcoal)]/80">
+                  {DEMO_CONTACT.address}
+                </dd>
+              </div>
+            </dl>
           </div>
         </div>
       </section>

@@ -2,8 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ShoppingBagIcon } from "lucide-react";
+import {
+  MailIcon,
+  MapPinIcon,
+  PhoneIcon,
+  ShoppingBagIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DEMO_CONTACT } from "@/lib/demo-contact";
 
 interface FooterLink {
   href: string;
@@ -19,7 +25,7 @@ const QUICK_LINKS: FooterLink[] = [
 const IMPORTANT_LINKS: FooterLink[] = [
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
-
+  { href: "/terms", label: "Terms" },
 ];
 
 function FacebookIcon(): React.JSX.Element {
@@ -154,11 +160,43 @@ export function Footer(): React.JSX.Element {
 
             <div className="mt-6">
               <h2 className={FOOTER_HEADING_CLASSES}>Get in Touch</h2>
-              <p className="mt-2 max-w-sm text-sm leading-relaxed text-[var(--brand-ivory)]/70">
-                Have a question or feedback? Reach out through our contact
-                page.
+              <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-[var(--brand-champagne)]">
+                Demo contact information
               </p>
-              <Link href="/contact" className={`${FOOTER_LINK_CLASSES} mt-1`}>
+              <ul className="mt-3 max-w-sm space-y-2 text-sm leading-relaxed text-[var(--brand-ivory)]/80">
+                <li className="flex items-start gap-2.5">
+                  <MailIcon
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-champagne)]"
+                    aria-hidden="true"
+                  />
+                  <a
+                    href={`mailto:${DEMO_CONTACT.email}`}
+                    className="break-all rounded-sm transition-colors duration-150 hover:text-[var(--brand-ivory)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-champagne)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pine)]"
+                  >
+                    {DEMO_CONTACT.email}
+                  </a>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <PhoneIcon
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-champagne)]"
+                    aria-hidden="true"
+                  />
+                  <a
+                    href={DEMO_CONTACT.phoneHref}
+                    className="rounded-sm transition-colors duration-150 hover:text-[var(--brand-ivory)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-champagne)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pine)]"
+                  >
+                    {DEMO_CONTACT.phone}
+                  </a>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <MapPinIcon
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-champagne)]"
+                    aria-hidden="true"
+                  />
+                  <span>{DEMO_CONTACT.address}</span>
+                </li>
+              </ul>
+              <Link href="/contact" className={`${FOOTER_LINK_CLASSES} mt-2`}>
                 Contact Us
               </Link>
             </div>

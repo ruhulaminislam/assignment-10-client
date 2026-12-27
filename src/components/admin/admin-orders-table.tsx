@@ -6,7 +6,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import Link from "next/link";
 import {
   AlertCircleIcon,
   CheckCircle2Icon,
@@ -29,6 +28,7 @@ import type {
 
 interface AdminOrdersTableProps {
   orders: AdminOrderListItem[];
+  onViewDetails: (orderId: string) => void;
 }
 
 const SKELETON_ROWS = 6;
@@ -174,6 +174,7 @@ function getPaymentStatusBadge(
 
 export function AdminOrdersTable({
   orders,
+  onViewDetails,
 }: AdminOrdersTableProps): React.JSX.Element {
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--brand-sage)] bg-white shadow-sm">
@@ -207,7 +208,7 @@ export function AdminOrdersTable({
             <TableHead className="h-11 px-4 text-right font-semibold text-[var(--brand-charcoal)]">
               Created Date
             </TableHead>
-            <TableHead className="h-11 px-4 text-right font-semibold text-[var(--brand-charcoal)]">
+            <TableHead className="sticky right-0 z-20 h-11 border-l border-[var(--brand-sage)] bg-[#F5F8F5] px-4 text-right font-semibold text-[var(--brand-charcoal)]">
               Actions
             </TableHead>
           </TableRow>
@@ -231,7 +232,7 @@ export function AdminOrdersTable({
             return (
               <TableRow
                 key={order._id}
-                className="border-[var(--brand-sage)] hover:bg-[var(--brand-sage)]/10"
+                className="group border-[var(--brand-sage)] hover:bg-[var(--brand-sage)]/10"
               >
                 <TableCell className="max-w-[200px] whitespace-normal px-4 py-3.5 align-top">
                   <span className="break-all font-mono text-xs text-[var(--brand-charcoal)]/70">
@@ -313,15 +314,16 @@ export function AdminOrdersTable({
                 <TableCell className="whitespace-nowrap px-4 py-3.5 align-top text-right text-sm text-[var(--brand-charcoal)]/60">
                   {formatDate(order.createdAt)}
                 </TableCell>
-                <TableCell className="whitespace-nowrap px-4 py-3.5 text-right align-top">
-                  <Link
-                    href={`/dashboard/admin/orders/${encodeURIComponent(order._id)}`}
+                <TableCell className="sticky right-0 z-10 border-l border-[var(--brand-sage)] bg-white px-4 py-3.5 text-right align-top shadow-[-8px_0_12px_-12px_rgba(24,61,51,0.35)] transition-colors group-hover:bg-[#FCFDFC]">
+                  <button
+                    type="button"
+                    onClick={() => onViewDetails(order._id)}
                     aria-label={`View details for order ${order._id}`}
                     className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[var(--brand-sage)] bg-white px-2.5 text-xs font-medium text-[var(--brand-charcoal)] transition-colors duration-150 hover:border-[var(--brand-pine)]/40 hover:bg-[var(--brand-sage)]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-pine)] focus-visible:ring-offset-2"
                   >
                     <EyeIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     View Details
-                  </Link>
+                  </button>
                 </TableCell>
               </TableRow>
             );
@@ -369,7 +371,7 @@ export function AdminOrdersTableSkeleton(): React.JSX.Element {
             <TableHead className="h-11 px-4 text-right font-semibold text-[var(--brand-charcoal)]">
               Created Date
             </TableHead>
-            <TableHead className="h-11 px-4 text-right font-semibold text-[var(--brand-charcoal)]">
+            <TableHead className="sticky right-0 z-20 h-11 border-l border-[var(--brand-sage)] bg-[#F5F8F5] px-4 text-right font-semibold text-[var(--brand-charcoal)]">
               Actions
             </TableHead>
           </TableRow>

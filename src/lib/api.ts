@@ -2222,6 +2222,8 @@ export interface OrderDetailListing {
   price: number;
   images: string[];
   status: string;
+  description?: string;
+  categoryId?: string;
   condition?: string;
   location?: string;
 }

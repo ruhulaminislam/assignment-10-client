@@ -23,6 +23,7 @@ import {
   AdminOrdersTableSkeleton,
 } from "./admin-orders-table";
 import { AdminOrdersPagination } from "./admin-orders-pagination";
+import { AdminOrderDetailsDialog } from "./admin-order-details-dialog";
 
 interface AdminOrdersContentProps {
   searchParams: {
@@ -129,6 +130,7 @@ export function AdminOrdersContent({
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
   const search = searchParams.search?.trim() || undefined;
   const status = parseOrderStatus(searchParams.status);
@@ -338,7 +340,10 @@ export function AdminOrdersContent({
           </p>
         </div>
 
-        <AdminOrdersTable orders={result.orders} />
+        <AdminOrdersTable
+          orders={result.orders}
+          onViewDetails={setSelectedOrderId}
+        />
 
         {result.totalPages > 1 && (
           <AdminOrdersPagination
@@ -367,6 +372,15 @@ export function AdminOrdersContent({
         disabled={isLoading}
       />
       {renderBody()}
+      <AdminOrderDetailsDialog
+        open={selectedOrderId !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedOrderId(null);
+          }
+        }}
+        orderId={selectedOrderId}
+      />
     </div>
   );
 }
