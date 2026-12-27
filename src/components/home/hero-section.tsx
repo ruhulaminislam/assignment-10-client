@@ -4,9 +4,85 @@ import Link from "next/link";
 import Image from "next/image";
 import { ShoppingBagIcon, TrendingUpIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { m, LazyMotion, domAnimation } from "motion/react";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
+
+function HeroSectionSkeleton(): React.JSX.Element {
+  return (
+    <section
+      role="status"
+      aria-label="Loading hero section"
+      aria-busy="true"
+      className="relative min-h-screen bg-[var(--brand-ivory)] overflow-hidden flex items-center justify-center"
+    >
+      <span className="sr-only">Loading hero section...</span>
+
+      {/* Hero Background Image Placeholder */}
+      <Skeleton
+        aria-hidden="true"
+        className="absolute inset-0 rounded-none bg-[var(--brand-sage)]/50"
+      />
+
+      {/* Background Gradient Accent */}
+      <div
+        className="absolute inset-0 opacity-10 pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse at top right, var(--brand-sage), transparent 60%)",
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Background Readability Overlay */}
+      <div
+        className="absolute inset-0 pointer-events-none bg-gradient-to-b from-[var(--brand-ivory)]/80 via-[var(--brand-ivory)]/60 to-[var(--brand-ivory)]/80 lg:bg-gradient-to-r lg:from-[var(--brand-ivory)]/85 lg:via-[var(--brand-ivory)]/35 lg:to-transparent"
+        aria-hidden="true"
+      />
+
+      {/* Content Container */}
+      <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24 lg:py-32">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          <div className="flex flex-col space-y-6" aria-hidden="true">
+            {/* Badge */}
+            <Skeleton className="h-7 w-56 max-w-full rounded-full bg-[var(--brand-sage)]" />
+
+            {/* Heading */}
+            <div className="space-y-3">
+              <Skeleton className="h-12 sm:h-16 lg:h-20 w-full max-w-xl bg-[var(--brand-sage)]" />
+              <Skeleton className="h-12 sm:h-16 lg:h-20 w-3/4 max-w-md bg-[var(--brand-sage)]" />
+            </div>
+
+            {/* Description */}
+            <div className="space-y-3 max-w-lg">
+              <Skeleton className="h-5 sm:h-6 w-full bg-[var(--brand-sage)]/80" />
+              <Skeleton className="h-5 sm:h-6 w-full bg-[var(--brand-sage)]/80" />
+              <Skeleton className="h-5 sm:h-6 w-full bg-[var(--brand-sage)]/80" />
+              <Skeleton className="h-5 sm:h-6 w-4/5 bg-[var(--brand-sage)]/80" />
+            </div>
+
+            {/* CTA Buttons */}
+            <div className="flex flex-col sm:flex-row gap-4 pt-4">
+              <Skeleton className="h-12 w-full sm:w-44 rounded-lg bg-[var(--brand-sage)]" />
+              <Skeleton className="h-12 w-full sm:w-52 rounded-lg bg-[var(--brand-sage)]/80" />
+            </div>
+
+            {/* Trust Indicators */}
+            <div className="flex flex-col sm:flex-row gap-6 pt-6 border-t border-[var(--brand-sage)]">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div key={index} className="flex flex-col gap-2">
+                  <Skeleton className="h-8 w-16 bg-[var(--brand-sage)]" />
+                  <Skeleton className="h-4 w-24 bg-[var(--brand-sage)]/80" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function HeroSection(): React.JSX.Element {
   const router = useRouter();
@@ -70,6 +146,10 @@ export function HeroSection(): React.JSX.Element {
     // Fallback for any other cases
     router.push("/login");
   };
+
+  if (isSessionPending) {
+    return <HeroSectionSkeleton />;
+  }
 
   return (
     <LazyMotion features={domAnimation}>

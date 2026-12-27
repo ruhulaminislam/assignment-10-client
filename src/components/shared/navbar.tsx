@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { SearchIcon, MenuIcon, ShoppingBagIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Sheet,
   SheetContent,
@@ -36,6 +37,63 @@ const NAV_LINKS: NavLink[] = [
   { href: "/contact", label: "Contact" },
 ];
 
+const NAV_LINK_SKELETON_WIDTHS = ["w-10", "w-24", "w-20", "w-16", "w-14"];
+
+function NavbarSkeleton(): React.JSX.Element {
+  return (
+    <header
+      role="status"
+      aria-label="Loading navigation"
+      aria-busy="true"
+      className="sticky top-0 z-50 w-full bg-[var(--brand-ivory)] border-b border-[var(--brand-sage)] shadow-sm"
+    >
+      <span className="sr-only">Loading navigation...</span>
+      <div
+        className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 md:gap-1.5 lg:gap-3 lg:px-8 xl:gap-4"
+        aria-hidden="true"
+      >
+        {/* Logo + site name */}
+        <div className="flex shrink-0 items-center gap-2.5">
+          <Skeleton className="h-8 w-8 rounded-md bg-[var(--brand-sage)]" />
+          <Skeleton className="h-5 w-24 md:w-20 lg:w-28 bg-[var(--brand-sage)]" />
+        </div>
+
+        {/* Main nav links — visible from tablet up */}
+        <div className="ml-1 hidden shrink-0 items-center gap-0.5 md:flex lg:ml-3 xl:ml-6 xl:gap-1">
+          {NAV_LINK_SKELETON_WIDTHS.map((width, index) => (
+            <Skeleton
+              key={index}
+              className={cn("h-7 rounded-md bg-[var(--brand-sage)]", width)}
+            />
+          ))}
+        </div>
+
+        {/* Search — collapsed icon on tablet */}
+        <div className="ml-auto hidden shrink-0 md:flex lg:hidden">
+          <Skeleton className="h-9 w-9 rounded-md bg-[var(--brand-sage)]" />
+        </div>
+
+        {/* Search — laptop and desktop */}
+        <div className="ml-auto hidden min-w-36 max-w-[11rem] flex-1 items-center lg:flex xl:max-w-sm">
+          <Skeleton className="h-9 w-full rounded-lg bg-[var(--brand-sage)]" />
+        </div>
+
+        {/* Auth actions — desktop */}
+        <div className="hidden md:flex items-center gap-2 shrink-0">
+          <Skeleton className="h-7 w-16 rounded-lg bg-[var(--brand-sage)]" />
+          <Skeleton className="h-7 w-20 rounded-lg bg-[var(--brand-sage)]" />
+        </div>
+
+        {/* Mobile: search icon + menu control */}
+        <div className="ml-auto flex items-center gap-2 md:hidden">
+          <Skeleton className="h-9 w-9 rounded-md bg-[var(--brand-sage)]" />
+          <Skeleton className="h-9 w-9 rounded-md bg-[var(--brand-sage)]" />
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function Navbar(): React.JSX.Element {
   const pathname = usePathname();
   const router = useRouter();
@@ -58,6 +116,10 @@ export function Navbar(): React.JSX.Element {
       router.push("/listings");
     }
     setSearchOpen(false);
+  }
+
+  if (isPending) {
+    return <NavbarSkeleton />;
   }
 
   return (
