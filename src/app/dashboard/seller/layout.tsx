@@ -108,6 +108,11 @@ export default async function SellerDashboardLayout({
         icon="shopping-bag"
       />
       <DashboardNavItem
+        href="/dashboard/seller/payments"
+        label="Payment History"
+        icon="credit-card"
+      />
+      <DashboardNavItem
         href="/dashboard/seller/purchases"
         label="My Purchases"
         icon="package"

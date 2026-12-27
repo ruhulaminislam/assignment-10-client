@@ -2346,6 +2346,38 @@ interface AdminPaymentsListResponse {
   data?: AdminPaymentsListResult;
 }
 
+export interface PaymentListingSummary {
+  _id: string;
+  title: string;
+  images: string[];
+}
+
+export interface PaymentHistoryOrderSummary {
+  _id: string;
+  buyerId?: OrderPartySummary | string | null;
+  listingId?: PaymentListingSummary | null;
+  status?: OrderStatus;
+  paymentStatus?: OrderPaymentStatus;
+  amount?: number;
+  createdAt?: string;
+}
+
+export interface PaymentHistoryListItem {
+  _id: string;
+  orderId: PaymentHistoryOrderSummary | string | null;
+  transactionId: string;
+  amount: number;
+  method: string;
+  status: PaymentStatus;
+  createdAt: string;
+}
+
+interface PaymentHistoryListResponse {
+  success: boolean;
+  message?: string;
+  data?: PaymentHistoryListItem[];
+}
+
 interface RefundPaymentResponse {
   success: boolean;
   message?: string;
@@ -2970,6 +3002,78 @@ export async function getAdminPayments(
   }
 
   return parsed.data;
+}
+
+async function getPaymentHistory(
+  path: "my" | "sales",
+  token: string,
+): Promise<PaymentHistoryListItem[]> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${PAYMENTS_PATH}/${path}`, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  const backendMessage = getBackendErrorMessage(body);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error(
+        backendMessage || "Your session has expired. Please sign in again.",
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        backendMessage ||
+          "You do not have permission to view this payment history.",
+      );
+    }
+    if (response.status >= 500) {
+      throw new Error(
+        backendMessage ||
+          "Something went wrong on the server. Please try again.",
+      );
+    }
+    throw new Error(
+      backendMessage ||
+        `Payment history request failed with status ${response.status}`,
+    );
+  }
+
+  const parsed = body as PaymentHistoryListResponse | null;
+
+  if (!parsed || parsed.success !== true || !Array.isArray(parsed.data)) {
+    throw new Error("Payment history response was not in the expected format");
+  }
+
+  return parsed.data;
+}
+
+export async function getMyPayments(
+  token: string,
+): Promise<PaymentHistoryListItem[]> {
+  return getPaymentHistory("my", token);
+}
+
+export async function getSellerPayments(
+  token: string,
+): Promise<PaymentHistoryListItem[]> {
+  return getPaymentHistory("sales", token);
 }
 
 export async function refundPayment(

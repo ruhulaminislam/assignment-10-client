@@ -42,6 +42,11 @@ export default async function UserDashboardLayout({
         icon="package"
       />
       <DashboardNavItem
+        href="/dashboard/user/payments"
+        label="Payment History"
+        icon="credit-card"
+      />
+      <DashboardNavItem
         href="/dashboard/user/reviews"
         label="My Reviews"
         icon="star"
